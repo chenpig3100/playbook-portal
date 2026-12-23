@@ -3,7 +3,7 @@
 import {
   FlaskConical, BookOpen, BrainCircuit, Boxes,
   CircleCheck, Clock3, CircleAlert, ScanEye,
-  Target, Flag, History, Activity,
+  Target, Flag, History, Activity, Plus,
 } from 'lucide-react'
 import { useApp } from './providers'
 import { initial, stages, milestones, done, links, type Item } from '@/lib/model'
@@ -86,6 +86,7 @@ export default function Overview() {
             <span className="version">v{project.version}</span>
           </p>
         </div>
+        <button className="primary" disabled><Plus size={16} />{t('Add task')}</button>
       </div>
 
       {/* Progress */}

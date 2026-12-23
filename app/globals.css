@@ -501,6 +501,38 @@ pre, article {
 
 pre { font-size: 14px; }
 
+/* ── Kanban board ────────────────────────────────────────────── */
+.board {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  align-items: flex-start;
+  padding-bottom: 4px;
+}
+
+.board > div {
+  min-width: 190px;
+  flex: 1;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px 4px;
+}
+
+.board > div > b {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  padding-bottom: 2px;
+}
+
+.board > div > b > small {
+  background: var(--track);
+  border-radius: 20px;
+  padding: 2px 8px;
+}
+
 /* ── Search overlay ──────────────────────────────────────────── */
 .shade {
   position: fixed;
