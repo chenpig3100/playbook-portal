@@ -1,69 +1,195 @@
-import Image from "next/image";
+'use client'
 
-export default function Home() {
+import {
+  FlaskConical, BookOpen, BrainCircuit, Boxes,
+  CircleCheck, Clock3, CircleAlert, ScanEye,
+  Target, Flag, History, Activity,
+} from 'lucide-react'
+import { useApp } from './providers'
+import { initial, stages, milestones, done, links, type Item } from '@/lib/model'
+
+const stageColors = ['#326df0', '#8755dc', '#0ba58c', '#e68c25']
+const stageIcons = [FlaskConical, BookOpen, BrainCircuit, Boxes]
+
+function percent(items: Item[]) {
+  return Math.round(100 * items.filter(done).length / (items.length || 1))
+}
+
+function Stack() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <svg className="stack" viewBox="0 0 240 165" aria-hidden="true">
+      <defs>
+        <pattern id="grid" width="40" height="20" patternUnits="userSpaceOnUse">
+          <path d="M0 0L40 20M0 20L40 0" stroke="#c5d9ff" strokeWidth=".7" />
+        </pattern>
+        <linearGradient id="top" x2="1" y2="1">
+          <stop stopColor="#95baff" />
+          <stop offset="1" stopColor="#3474f6" />
+        </linearGradient>
+      </defs>
+      <rect width="240" height="165" fill="url(#grid)" />
+      <g transform="translate(134 86)" strokeLinejoin="round">
+        {([25, 3, -19] as number[]).map((y, i) => (
+          <g key={i} transform={`translate(0 ${y})`} stroke="#407dfa">
+            <path d="M-58 0v7l58 30 58-30V0" fill={(['#a6c5ff', '#77a5ff', '#255edb'] as string[])[i]} />
+            <path d="M-58 0L0-30 58 0 0 30Z" fill={(['#edf5ff', '#c2dbff', 'url(#top)'] as string[])[i]} />
+          </g>
+        ))}
+        <path
+          d="M-16-26l-13 7 13 7m32-14 13 7-13 7M6-30L-6-8"
+          stroke="white" fill="none" strokeWidth="3" strokeLinecap="round"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+        {([[-80, 3], [74, 22], [46, -46], [-55, -49]] as [number, number][]).map(([x, y]) => (
+          <circle key={x} cx={x} cy={y} r="3" fill="#6399ff" />
+        ))}
+      </g>
+    </svg>
+  )
+}
+
+export default function Overview() {
+  const { t, locale } = useApp()
+  const { project, items, logs } = initial
+
+  const base = items.filter(x => x.kind === 'Research' || x.kind === 'Learning')
+  const tasks = items.filter(x => x.kind === 'Task')
+  const get = (id: string) => items.find(x => x.id === id)
+
+  // Group base items by stage: stage 0 = Research phases (phase < 3), stage 1–3 = Learning phases
+  const byStage = stages.map((_, i) =>
+    base.filter(x => i === 0 ? +x.phase < 3 : +x.phase === i + 2)
+  )
+
+  const stageIdx = byStage.findIndex(a => a.some(x => !done(x)))
+  const stage = stageIdx === -1 ? byStage.length - 1 : stageIdx
+
+  const next =
+    tasks.find(x =>
+      ['In Progress', 'Not Started'].includes(x.status) &&
+      links(x.Dependencies).every(id => done(get(id)!))
+    ) ?? base.find(x => !done(x) && x.status !== 'Blocked')
+
+  const taskMetrics = [
+    { label: 'Completed tasks', status: 'Completed',  color: '#0a9d75', Icon: CircleCheck },
+    { label: 'Active tasks',    status: 'In Progress', color: '#356fea', Icon: Clock3     },
+    { label: 'Blocked tasks',   status: 'Blocked',    color: '#e25454', Icon: CircleAlert },
+    { label: 'Pending reviews', status: 'In Review',  color: '#d98a12', Icon: ScanEye    },
+  ]
+
+  return (
+    <>
+      <div className="heading">
+        <div>
+          <h1>{t('Overview')}</h1>
+          <p>
+            {project.name}{' '}
+            <span className="version">v{project.version}</span>
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      </div>
+
+      {/* Progress */}
+      <section>
+        <h2>{t('Project progress')}</h2>
+        <div className="progressBody">
+          <div
+            className="donut"
+            style={{ background: `conic-gradient(var(--blue) ${percent(base)}%, var(--track) 0)` }}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <div>
+              <strong>{percent(base)}%</strong>
+              <small>{t('Overall progress')}</small>
+            </div>
+          </div>
+          <div className="bars">
+            {byStage.map((group, i) => {
+              const Icon = stageIcons[i]
+              return (
+                <button key={i}>
+                  <i style={{ color: stageColors[i] }}><Icon /></i>
+                  <div>
+                    <div className="flex">
+                      <b>{t(stages[i])}</b>
+                      <small>{group.filter(done).length} / {group.length}</small>
+                    </div>
+                    <div className="track">
+                      <div style={{ width: `${percent(group)}%`, background: stageColors[i] }} />
+                    </div>
+                  </div>
+                  <b>{percent(group)}%</b>
+                </button>
+              )
+            })}
+          </div>
         </div>
-      </main>
-    </div>
-  );
+      </section>
+
+      {/* Task metrics */}
+      <div className="metrics">
+        {taskMetrics.map(({ label, status, color, Icon }) => (
+          <button key={label}>
+            <i style={{ color }}><Icon /></i>
+            <div>
+              <small>{t(label)}</small>
+              <strong>{tasks.filter(x => x.status === status).length}</strong>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* Bottom row */}
+      <div className="bottom">
+        <div>
+          {/* Recommended next task */}
+          <section className="feature">
+            <Stack />
+            <h2><Target />{t('Recommended next task')}</h2>
+            {next ? (
+              <>
+                <div className="meta">
+                  <span>{next.id}</span>
+                  {t(next.kind)}
+                  {next.phase && (locale === 'zh-TW' ? ' · 階段 ' : ' · Phase ') + (+next.phase % 3 + 1)}
+                </div>
+                <h3>{next.name}</h3>
+              </>
+            ) : (
+              <p>{t('No available task')}</p>
+            )}
+          </section>
+
+          {/* Current milestone */}
+          <section className="milestone">
+            <h2><Flag />{t('Current milestone')}</h2>
+            <p>{t(milestones[stage] ?? 'Review final acceptance criteria')}</p>
+          </section>
+        </div>
+
+        {/* Recent activity */}
+        <section>
+          <h2>
+            <History />{t('Recent activity')}
+            <button className="link">{t('View all')}</button>
+          </h2>
+          {logs.length === 0 ? (
+            <div className="empty">
+              <div className="orb"><Activity /></div>
+              <b>{t('No activity yet')}</b>
+              <span>{t('Project updates will appear here.')}</span>
+            </div>
+          ) : (
+            logs.slice(0, 4).map((l, i) => (
+              <details key={i}>
+                <summary>
+                  {t(l.action)} · {l.after.name}
+                  <small>{new Date(l.time).toLocaleString(locale)}</small>
+                </summary>
+                <pre>{JSON.stringify({ previous: l.before, updated: l.after }, null, 2)}</pre>
+              </details>
+            ))
+          )}
+        </section>
+      </div>
+    </>
+  )
 }

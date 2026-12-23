@@ -302,7 +302,231 @@ i svg { width: 21px; height: 21px; }
   margin-bottom: 12px;
 }
 
+/* ── Progress / Overview ─────────────────────────────────────── */
+.link { margin-left: auto; padding: 0; }
+
+.progressBody {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 19px 0 4px;
+}
+
+.donut {
+  border-radius: 50%;
+  padding: 13px;
+  width: 164px;
+  height: 164px;
+  flex: none;
+}
+
+.donut > div {
+  height: 100%;
+  background: var(--paper);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.donut strong {
+  font-size: 38px;
+  letter-spacing: -1.5px;
+  line-height: 1.25;
+}
+
+.donut small { font-size: 13px; }
+
+.bars {
+  width: 72%;
+  padding-left: 4%;
+  display: grid;
+  gap: 16px;
+}
+
+.bars button {
+  width: 100%;
+  padding: 0;
+  gap: 14px;
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+.bars button > div { flex: 1; }
+.bars button > b { width: 39px; text-align: right; }
+.bars small { font-variant-numeric: tabular-nums; }
+
+.track {
+  height: 6px;
+  background: var(--track);
+  border-radius: 20px;
+  margin-top: 7px;
+  overflow: hidden;
+}
+
+.track > div { height: 100%; }
+
+/* ── Task metrics ────────────────────────────────────────────── */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin: 20px 0;
+}
+
+.metrics button {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 14px;
+  box-shadow: 0 2px 4px #182f5704;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 20px;
+  gap: 15px;
+  width: 100%;
+}
+
+.metrics button:hover { border-color: var(--blue); }
+
+.metrics strong {
+  display: block;
+  font-size: 26px;
+  line-height: 1.2;
+  margin-top: 4px;
+}
+
+.metrics i {
+  width: 43px;
+  height: 43px;
+  border-radius: 12px;
+}
+
+/* ── Overview bottom section ─────────────────────────────────── */
+.bottom {
+  display: grid;
+  grid-template-columns: 1.28fr 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.bottom > div {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  height: 100%;
+}
+
+.bottom section + section { margin-top: 0; }
+
+.feature {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(108deg, var(--paper) 42%, var(--light));
+  isolation: isolate;
+}
+
+.feature h3 {
+  font-size: 19px;
+  margin: 9px 0 18px;
+  max-width: 69%;
+  letter-spacing: -0.45px;
+}
+
+.feature .primary { padding: 7px 13px; }
+
+.stack {
+  position: absolute;
+  right: -2%;
+  bottom: 0;
+  width: 44%;
+  height: 100%;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, #000 29%);
+  stroke-width: 1;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 20px;
+}
+
+.meta span {
+  margin: 0;
+  color: var(--blue);
+  background: var(--light);
+  font-weight: 600;
+  border-radius: 5px;
+  padding: 3px 7px;
+}
+
+.milestone { flex: 1; }
+.milestone p { margin-bottom: 0; font-size: 15px; }
+
+/* ── Activity / Details ──────────────────────────────────────── */
+details { font-size: 15px; }
+
+details details {
+  padding-left: 14px;
+  border-top: 1px solid var(--line);
+}
+
+summary {
+  padding: 12px 0;
+  font-weight: 600;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+summary:hover { background: var(--track); }
+
+summary small {
+  float: right;
+  margin-left: 10px;
+}
+
+pre, article {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  padding: 16px;
+  border-radius: 8px;
+}
+
+pre { font-size: 14px; }
+
+/* ── Search overlay ──────────────────────────────────────────── */
+.shade {
+  position: fixed;
+  inset: 0;
+  background: #0c19384d;
+  z-index: 10;
+  padding-top: 10vh;
+}
+
+.shade section {
+  max-width: 700px;
+  margin: auto;
+  max-height: 76vh;
+  overflow: auto;
+}
+
 /* ── Responsive ──────────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .metrics { gap: 10px; }
+  .metrics button { padding: 14px; gap: 8px; }
+  .metrics small { font-size: 13px; }
+  .metrics i { width: 32px; height: 35px; }
+  .bottom { gap: 10px; }
+  .feature h3 { max-width: 65%; }
+}
+
 @media (max-width: 850px) {
   .small aside { display: none; }
   main { margin: 0; }

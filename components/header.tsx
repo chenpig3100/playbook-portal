@@ -19,7 +19,7 @@ const pageLabels: Record<string, string> = {
 }
 
 export function Header() {
-  const { t, dark, setDark, locale, setLocale, small, setSmall } = useApp()
+  const { t, dark, setDark, locale, setLocale, small, setSmall, setSearch } = useApp()
   const pathname = usePathname()
   const pageLabel = pageLabels[pathname] ?? ''
 
@@ -33,7 +33,7 @@ export function Header() {
       <ChevronRight size={15} />
       <b>{t(pageLabel)}</b>
 
-      <button className="search" onClick={() => {}}>
+      <button className="search" onClick={() => setSearch('')}>
         <Search />
         {t('Search\u2026')}
         <kbd>⌘ K</kbd>

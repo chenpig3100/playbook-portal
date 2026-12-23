@@ -12,6 +12,8 @@ interface AppContextValue {
   setDark: (d: boolean) => void
   small: boolean
   setSmall: (s: boolean) => void
+  search: string | null
+  setSearch: (s: string | null) => void
   t: (key: string) => string
 }
 
@@ -27,6 +29,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>('en')
   const [dark, setDarkState] = useState(false)
   const [small, setSmall] = useState(false)
+  const [search, setSearch] = useState<string | null>(null)
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
@@ -48,6 +51,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (window.innerWidth < 850) setSmall(true)
 
     setMounted(true)
+
+    const handleKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault()
+        setSearch('')
+      }
+      if (e.key === 'Escape') setSearch(null)
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
   }, [])
 
   // Apply dark class to <html>
@@ -81,8 +94,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // Suppress flash: render children only after mount (preferences resolved)
   return (
-    <AppContext.Provider value={{ locale, setLocale, dark, setDark, small, setSmall, t }}>
-      <div className={dark ? 'dark' : ''}>
+    <AppContext.Provider value={{ locale, setLocale, dark, setDark, small, setSmall, search, setSearch, t }}>
+      <div className={[dark && 'dark', small && 'small'].filter(Boolean).join(' ')}>
         {mounted ? children : null}
       </div>
     </AppContext.Provider>
