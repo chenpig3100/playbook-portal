@@ -1,9 +1,7 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import { AppProvider } from './providers'
-import { Sidebar } from '@/components/sidebar'
-import { Header } from '@/components/header'
-import { Search } from '@/components/search'
+import { AppShell } from '@/components/app-shell'
 
 export const metadata: Metadata = {
   title: 'Playbook Management Portal',
@@ -16,12 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <body>
         <AppProvider>
-          <Sidebar />
-          <main>
-            <Header />
-            <div className="content">{children}</div>
-          </main>
-          <Search />
+          <AppShell>{children}</AppShell>
         </AppProvider>
       </body>
     </html>

@@ -39,7 +39,7 @@ const groups = ['Workspace', 'Knowledge', 'Project management']
 const groupAt: Record<number, string> = { 0: groups[0], 5: groups[1], 8: groups[2] }
 
 export function Sidebar() {
-  const { t, small, setSmall } = useApp()
+  const { t, small, setSmall, user, signOut } = useApp()
   const pathname = usePathname()
 
   return (
@@ -67,9 +67,12 @@ export function Sidebar() {
       })}
 
       {/* User */}
-      <button className="user">
-        <i>BC</i>
-        <span>Bryan Chen<small>{t('Personal workspace')}</small></span>
+      <button className="user" onClick={signOut} title="Sign out">
+        <i>{(user?.user_metadata?.name ?? user?.email ?? 'BC').slice(0, 2).toUpperCase()}</i>
+        <span>
+          {user?.user_metadata?.name ?? user?.email ?? 'Bryan Chen'}
+          <small>{t('Personal workspace')}</small>
+        </span>
         <ChevronRight size={16} style={{ marginLeft: 'auto', color: 'var(--muted)' }} />
       </button>
     </aside>

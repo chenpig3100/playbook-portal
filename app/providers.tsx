@@ -1,6 +1,9 @@
 'use client'
 
 import { createContext, useContext, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import type { User } from '@supabase/supabase-js'
+import { createClient } from '@/lib/supabase/client'
 import zhTW from './zh-TW.json'
 
 type Locale = 'en' | 'zh-TW'
@@ -15,6 +18,10 @@ interface AppContextValue {
   search: string | null
   setSearch: (s: string | null) => void
   t: (key: string) => string
+  user: User | null
+  authLoading: boolean
+  signIn: (provider: 'google' | 'github') => Promise<void>
+  signOut: () => Promise<void>
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -31,14 +38,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [small, setSmall] = useState(false)
   const [search, setSearch] = useState<string | null>(null)
   const [mounted, setMounted] = useState(false)
+  const [user, setUser] = useState<User | null>(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const router = useRouter()
 
   useEffect(() => {
-    // Read persisted preferences
     const savedLocale = localStorage.getItem('playbook.locale')
     if (savedLocale === 'zh-TW') {
       setLocaleState('zh-TW')
     } else if (!savedLocale) {
-      // Auto-detect from browser
       if (/^zh-(TW|Hant|HK|MO)/i.test(navigator.language)) {
         setLocaleState('zh-TW')
       }
@@ -47,7 +55,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const savedTheme = localStorage.getItem('theme')
     if (savedTheme === 'dark') setDarkState(true)
 
-    // Collapse sidebar on narrow screens
     if (window.innerWidth < 850) setSmall(true)
 
     setMounted(true)
@@ -61,6 +68,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
+  }, [])
+
+  // Auth state
+  useEffect(() => {
+    const supabase = createClient()
+
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setUser(user)
+      setAuthLoading(false)
+    })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+
+    return () => subscription.unsubscribe()
   }, [])
 
   // Apply dark class to <html>
@@ -85,6 +108,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem('theme', d ? 'dark' : 'light')
   }
 
+  async function signIn(provider: 'google' | 'github') {
+    const supabase = createClient()
+    await supabase.auth.signInWithOAuth({
+      provider,
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
+    })
+  }
+
+  async function signOut() {
+    const supabase = createClient()
+    await supabase.auth.signOut()
+    router.push('/login')
+  }
+
   function t(key: string): string {
     if (locale === 'zh-TW' && Object.hasOwn(zhTW, key)) {
       return zhTW[key as keyof typeof zhTW]
@@ -92,9 +131,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return key
   }
 
-  // Suppress flash: render children only after mount (preferences resolved)
   return (
-    <AppContext.Provider value={{ locale, setLocale, dark, setDark, small, setSmall, search, setSearch, t }}>
+    <AppContext.Provider value={{ locale, setLocale, dark, setDark, small, setSmall, search, setSearch, t, user, authLoading, signIn, signOut }}>
       <div className={[dark && 'dark', small && 'small'].filter(Boolean).join(' ')}>
         {mounted ? children : null}
       </div>
