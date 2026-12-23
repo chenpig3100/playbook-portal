@@ -127,6 +127,8 @@ aside button:hover { background: var(--track); }
 
 .brand {
   min-height: 78px;
+  display: flex;
+  align-items: center;
   color: var(--text);
   font-size: 22px;
   font-weight: 700;
