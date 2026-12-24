@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Copy, Download } from 'lucide-react'
 import { useApp } from '@/app/providers'
 import {
-  initial, phases, stages, done, links, scope, method, instructions, type Item,
+  phases, stages, done, links, scope, method, instructions, type Item,
 } from '@/lib/model'
 
 function download(name: string, data: unknown) {
@@ -21,8 +21,8 @@ function download(name: string, data: unknown) {
 }
 
 export default function ContextPage() {
-  const { t, locale } = useApp()
-  const { project, items } = initial
+  const { t, locale, db } = useApp()
+  const { project, items } = db
 
   const all = items.filter(x => ['Research', 'Learning', 'Task'].includes(x.kind))
   const [selectedId, setSelectedId] = useState(all[0]?.id ?? '')

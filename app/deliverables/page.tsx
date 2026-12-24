@@ -3,15 +3,15 @@
 import { useState } from 'react'
 import { Plus, Package } from 'lucide-react'
 import { useApp } from '@/app/providers'
-import { initial, statuses, type Item } from '@/lib/model'
+import { statuses, type Item } from '@/lib/model'
 import { ItemRow } from '@/components/item-row'
 
 export default function DeliverablesPage() {
-  const { t, locale } = useApp()
+  const { t, locale, db } = useApp()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
 
-  const all = initial.items.filter(x => x.kind === 'Deliverable')
+  const all = db.items.filter(x => x.kind === 'Deliverable')
 
   const filtered: Item[] = all.filter(x =>
     (!q || Object.values(x).join(' ').toLowerCase().includes(q.toLowerCase())) &&

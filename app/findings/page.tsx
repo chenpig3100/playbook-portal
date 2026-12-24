@@ -3,17 +3,17 @@
 import { useState } from 'react'
 import { Plus, NotebookText } from 'lucide-react'
 import { useApp } from '@/app/providers'
-import { initial, statuses, type Item } from '@/lib/model'
+import { statuses, type Item } from '@/lib/model'
 import { ItemRow } from '@/components/item-row'
 
 export default function FindingsPage() {
-  const { t, locale } = useApp()
+  const { t, locale, db } = useApp()
   const [q, setQ] = useState('')
   const [tag, setTag] = useState('')
   const [parent, setParent] = useState('')
   const [status, setStatus] = useState('')
 
-  const { items } = initial
+  const { items } = db
   const all = items.filter(x => x.kind === 'Finding')
   const resources = items.filter(x => x.kind === 'Research')
   const tags = Array.from(new Set(

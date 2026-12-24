@@ -2,7 +2,6 @@
 
 import { Download, Moon, Sun } from 'lucide-react'
 import { useApp } from '@/app/providers'
-import { initial } from '@/lib/model'
 
 function download(name: string, data: unknown) {
   const a = document.createElement('a')
@@ -15,8 +14,8 @@ function download(name: string, data: unknown) {
 }
 
 export default function SettingsPage() {
-  const { t, dark, setDark, locale } = useApp()
-  const { project } = initial
+  const { t, dark, setDark, locale, db } = useApp()
+  const { project } = db
 
   const themeLabel = locale === 'zh-TW'
     ? (dark ? '淺色模式' : '深色模式')
@@ -43,7 +42,7 @@ export default function SettingsPage() {
           Files remain in this private workspace.
         </p>
         <div className="tools">
-          <button onClick={() => download('playbook.json', initial)}>
+          <button onClick={() => download('playbook.json', db)}>
             <Download size={16} />{t('Export JSON')}
           </button>
           <button disabled>{t('Restore JSON')}</button>

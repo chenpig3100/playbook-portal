@@ -2,18 +2,18 @@
 
 import { useState } from 'react'
 import { useApp } from '@/app/providers'
-import { initial, standard, type Item } from '@/lib/model'
+import { standard, type Item } from '@/lib/model'
 import { ItemRow } from '@/components/item-row'
 import { Kanban } from '@/components/kanban'
 import { Plus, List, LayoutGrid } from 'lucide-react'
 
 export default function TasksPage() {
-  const { t } = useApp()
+  const { t, db } = useApp()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [view, setView] = useState<'table' | 'kanban'>('table')
 
-  const all = initial.items.filter(x => x.kind === 'Task')
+  const all = db.items.filter(x => x.kind === 'Task')
   const items: Item[] = all.filter(x =>
     (!q || Object.values(x).join(' ').toLowerCase().includes(q.toLowerCase())) &&
     (!status || x.status === status)

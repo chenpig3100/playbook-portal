@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useApp } from '@/app/providers'
-import { initial, phases, goals, standard, done, type Item } from '@/lib/model'
+import { phases, goals, standard, done, type Item } from '@/lib/model'
 import { ItemRow } from '@/components/item-row'
 
 function percent(items: Item[]) {
@@ -10,12 +10,12 @@ function percent(items: Item[]) {
 }
 
 export default function LearningPage() {
-  const { t } = useApp()
+  const { t, db } = useApp()
   const [q, setQ] = useState('')
   const [phaseFilter, setPhaseFilter] = useState('')
   const [status, setStatus] = useState('')
 
-  const all = initial.items.filter(x => x.kind === 'Learning')
+  const all = db.items.filter(x => x.kind === 'Learning')
 
   const filtered = all.filter(x =>
     (!q || Object.values(x).join(' ').toLowerCase().includes(q.toLowerCase())) &&

@@ -3,15 +3,14 @@
 import { useState } from 'react'
 import { Activity } from 'lucide-react'
 import { useApp } from '@/app/providers'
-import { initial } from '@/lib/model'
 
 export default function HistoryPage() {
-  const { t, locale } = useApp()
+  const { t, locale, db } = useApp()
   const [q, setQ] = useState('')
   const [date, setDate] = useState('')
   const [action, setAction] = useState('')
 
-  const { logs } = initial
+  const { logs } = db
   const actions = Array.from(new Set(logs.map(l => l.action)))
 
   const filtered = logs.filter(l =>

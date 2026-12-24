@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { List, LayoutGrid } from 'lucide-react'
 import { useApp } from '@/app/providers'
-import { initial, phases, goals, standard, done, type Item } from '@/lib/model'
+import { phases, goals, standard, done, type Item } from '@/lib/model'
 import { ItemRow } from '@/components/item-row'
 import { Kanban } from '@/components/kanban'
 
@@ -12,14 +12,14 @@ function percent(items: Item[]) {
 }
 
 export default function ResearchPage() {
-  const { t } = useApp()
+  const { t, db } = useApp()
   const [q, setQ] = useState('')
   const [phaseFilter, setPhaseFilter] = useState('')
   const [depth, setDepth] = useState('')
   const [status, setStatus] = useState('')
   const [view, setView] = useState<'table' | 'kanban'>('table')
 
-  const { items } = initial
+  const { items } = db
   const all = items.filter(x => x.kind === 'Research')
 
   const filtered = all.filter(x =>

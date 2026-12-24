@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useApp } from '@/app/providers'
 import {
-  initial, phases, goals, milestones, standard, stages, done, type Item,
+  phases, goals, milestones, standard, stages, done, type Item,
 } from '@/lib/model'
 import { ItemRow, Badge } from '@/components/item-row'
 
@@ -13,13 +13,13 @@ function percent(items: Item[]) {
 }
 
 export default function RoadmapPage() {
-  const { t } = useApp()
+  const { t, db } = useApp()
   const [q, setQ] = useState('')
   const [phaseFilter, setPhaseFilter] = useState('')
   const [stageFilter, setStageFilter] = useState('')
   const [status, setStatus] = useState('')
 
-  const { items } = initial
+  const { items } = db
   const base = items.filter(x => x.kind === 'Research' || x.kind === 'Learning')
   const byStage = stages.map((_, i) =>
     base.filter(x => i === 0 ? +x.phase < 3 : +x.phase === i + 2)

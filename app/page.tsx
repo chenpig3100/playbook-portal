@@ -6,7 +6,7 @@ import {
   Target, Flag, History, Activity, Plus,
 } from 'lucide-react'
 import { useApp } from './providers'
-import { initial, stages, milestones, done, links, type Item } from '@/lib/model'
+import { stages, milestones, done, links, type Item } from '@/lib/model'
 
 const stageColors = ['#326df0', '#8755dc', '#0ba58c', '#e68c25']
 const stageIcons = [FlaskConical, BookOpen, BrainCircuit, Boxes]
@@ -48,8 +48,8 @@ function Stack() {
 }
 
 export default function Overview() {
-  const { t, locale } = useApp()
-  const { project, items, logs } = initial
+  const { t, locale, db } = useApp()
+  const { project, items, logs } = db
 
   const base = items.filter(x => x.kind === 'Research' || x.kind === 'Learning')
   const tasks = items.filter(x => x.kind === 'Task')
