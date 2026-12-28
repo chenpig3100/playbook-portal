@@ -553,3 +553,79 @@
 | Task 有 parent 和 Priority 欄位 | 任務可指定所屬知識項目和優先度 |
 | Finding 有 parent 和 Tags 欄位 | 發現可歸類到 Research 並加標籤 |
 | Decision 只有 name（最簡潔） | 決策不需額外欄位即可建立 |
+
+---
+
+## Sprint 5 · `lib/sprint5.test.ts`
+
+**範圍**：備份格式相容性、已完成項目驗證、活動歷程 round-trip、冪等性、深度比對不變量、v8 資料量驗證
+**測試數**：34 個
+
+### 備份格式相容性
+
+| 測試 | 說明 |
+|---|---|
+| 初始資料本身通過 `validate()` | 基準檢查 |
+| JSON.stringify → JSON.parse 後仍通過 `validate()` | 序列化不破壞資料 |
+| project 欄位在 round-trip 後完全相同 | 專案資料不變 |
+| items 長度在 round-trip 後不變 | 項目不遺失 |
+| 每個 item 的所有欄位都是字串 | 格式規範符合 Supabase JSONB 要求 |
+
+### Completed Research 通過 validate()
+
+| 測試 | 說明 |
+|---|---|
+| R01 設為 Completed（含 Criteria 和 checked）通過 | v8 備份中 R01 已完成的合法格式 |
+| R02 設為 Completed 通過 | v8 備份中 R02 已完成的合法格式 |
+| R01 和 R02 同時 Completed 通過 | 多個完成項目共存 |
+| Completed Research 沒有 Criteria 時仍通過 | Research 不強制需要 Criteria（只有 Learning/Task 才強制） |
+| Completed Research 有 Criteria 但未全部 checked 時拋錯 | 半完成的驗收條件不可過關 |
+
+### In Progress Research 通過 validate()（R03 情境）
+
+| 測試 | 說明 |
+|---|---|
+| R03 設為 In Progress 不需要 Criteria | 進行中不要求驗收條件 |
+| R03 有 Notes 欄位時仍通過 | 自訂欄位不影響驗證 |
+| R03 有多個自訂欄位（Notes, Findings, Tasks）時仍通過 | 多個額外欄位共存 |
+
+### 活動歷程（logs）round-trip
+
+| 測試 | 說明 |
+|---|---|
+| 含 logs 的備份通過 `validate()` | 有歷程記錄的備份合法 |
+| log 的 before/after 是合法 Item 物件（全字串欄位） | 歷程快照格式正確 |
+| log 的 time 是合法 ISO 時間字串 | 時間格式驗證 |
+| JSON.stringify → JSON.parse 後 logs 長度不變 | 歷程不遺失 |
+| log 的 Supabase 欄位對應：before → before_data, after → after_data | 驗證 `restoreDb` 的 mapping 邏輯正確 |
+
+### 冪等性（idempotency）
+
+| 測試 | 說明 |
+|---|---|
+| 同一個 State 兩次 `validate()` 都不拋錯 | 重複驗證無副作用 |
+| restore 後的 State 再 round-trip 仍通過 `validate()` | 連續兩次 restore 安全 |
+| 同一個 State 的 ID 集合兩次 round-trip 後不變 | 冪等性：不新增重複 ID |
+
+### 深度比對不變量
+
+| 測試 | 說明 |
+|---|---|
+| restore 後 project 所有欄位完全相同 | 專案資料零損失 |
+| restore 後每個 item 的 id 和 kind 不變 | 核心識別欄位不可變 |
+| restore 後每個 item 的所有欄位完全相同 | 全欄位深度比對 |
+| restore 後 log 的 action、time、before、after 完全相同 | 歷程零損失 |
+| 項目總數在 R01/R02 完成後不變 | restore 不新增也不刪除項目 |
+| restore 不新增重複 ID（冪等性邊界） | ID 唯一性保證 |
+
+### v8 備份資料量驗證
+
+| 測試 | 說明 |
+|---|---|
+| 初始路線圖有 17 個 Research 項目 | 資料量基準 |
+| 初始路線圖有 20 個 Learning 章節 | 資料量基準 |
+| 初始交付物超過 50 個 | 資料量基準 |
+| 初始資料共 87 個以上項目 | v8 備份總項目數 |
+| v8 備份中 R01/R02 Completed 狀態格式正確（模擬） | 完成狀態驗證 |
+| v8 備份中 R03 In Progress 狀態格式正確（模擬） | 進行中狀態驗證 |
+| R01–R12 和 D01–D05 共 17 個 Research 的 ID 全部存在 | 路線圖 ID 完整性 |

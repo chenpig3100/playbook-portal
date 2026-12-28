@@ -43,6 +43,15 @@ export default function SettingsPage() {
   async function handleRestore(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    const confirmed = window.confirm(
+      locale === 'zh-TW'
+        ? `還原 JSON 將會完全覆蓋目前所有資料，此操作無法復原。\n\n確定要繼續嗎？`
+        : `Restoring will permanently overwrite all current data. This cannot be undone.\n\nAre you sure you want to continue?`
+    )
+    if (!confirmed) {
+      e.target.value = ''
+      return
+    }
     setRestoreErr('')
     setRestoreMsg('')
     try {

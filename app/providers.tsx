@@ -257,19 +257,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!workspaceId) return 'Not connected'
     try { validate(state) } catch (e) { return (e as Error).message }
     const supabase = createClient()
+    const wsId = workspaceId
+
     const { error: projErr } = await supabase.from('workspaces')
       .update({ project: state.project, updated_at: new Date().toISOString() })
-      .eq('id', workspaceId)
+      .eq('id', wsId)
     if (projErr) return projErr.message
-    await supabase.from('items').delete().eq('workspace_id', workspaceId)
-    await supabase.from('logs').delete().eq('workspace_id', workspaceId)
+
+    const { error: delItemsErr } = await supabase.from('items').delete().eq('workspace_id', wsId)
+    if (delItemsErr) return delItemsErr.message
+
+    const { error: delLogsErr } = await supabase.from('logs').delete().eq('workspace_id', wsId)
+    if (delLogsErr) return delLogsErr.message
+
     if (state.items.length) {
       const { error: itemsErr } = await supabase.from('items').insert(
-        state.items.map(item => ({ id: item.id, workspace_id: workspaceId, data: item }))
+        state.items.map(item => ({ id: item.id, workspace_id: wsId, data: item }))
       )
       if (itemsErr) return itemsErr.message
     }
-    setDb({ ...state, logs: [] })
+
+    if (state.logs.length) {
+      const { error: logsErr } = await supabase.from('logs').insert(
+        state.logs.map(l => ({
+          workspace_id: wsId,
+          action: l.action,
+          time: l.time,
+          before_data: l.before,
+          after_data: l.after,
+        }))
+      )
+      if (logsErr) return logsErr.message
+    }
+
+    setDb(state)
     return null
   }
 
