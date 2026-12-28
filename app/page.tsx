@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import {
   FlaskConical, BookOpen, BrainCircuit, Boxes,
   CircleCheck, Clock3, CircleAlert, ScanEye,
@@ -7,6 +8,8 @@ import {
 } from 'lucide-react'
 import { useApp } from './providers'
 import { stages, milestones, done, links, type Item } from '@/lib/model'
+import { ItemPanel } from '@/components/item-panel'
+import { NewItemModal } from '@/components/new-item-modal'
 
 const stageColors = ['#326df0', '#8755dc', '#0ba58c', '#e68c25']
 const stageIcons = [FlaskConical, BookOpen, BrainCircuit, Boxes]
@@ -50,6 +53,8 @@ function Stack() {
 export default function Overview() {
   const { t, locale, db } = useApp()
   const { project, items, logs } = db
+  const [openItem, setOpenItem] = useState<Item | null>(null)
+  const [showNew, setShowNew] = useState(false)
 
   const base = items.filter(x => x.kind === 'Research' || x.kind === 'Learning')
   const tasks = items.filter(x => x.kind === 'Task')
@@ -86,7 +91,7 @@ export default function Overview() {
             <span className="version">v{project.version}</span>
           </p>
         </div>
-        <button className="primary" disabled><Plus size={16} />{t('Add task')}</button>
+        <button className="primary" onClick={() => setShowNew(true)}><Plus size={16} />{t('Add task')}</button>
       </div>
 
       {/* Progress */}
@@ -152,7 +157,11 @@ export default function Overview() {
                   {t(next.kind)}
                   {next.phase && (locale === 'zh-TW' ? ' · 階段 ' : ' · Phase ') + (+next.phase % 3 + 1)}
                 </div>
-                <h3>{next.name}</h3>
+                <h3
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => setOpenItem(next)}
+                  title="Open details"
+                >{next.name}</h3>
               </>
             ) : (
               <p>{t('No available task')}</p>
@@ -191,6 +200,15 @@ export default function Overview() {
           )}
         </section>
       </div>
+
+      {openItem && <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />}
+      {showNew && (
+        <NewItemModal
+          kind="Task"
+          onClose={() => setShowNew(false)}
+          onCreated={item => { setShowNew(false); setOpenItem(item) }}
+        />
+      )}
     </>
   )
 }

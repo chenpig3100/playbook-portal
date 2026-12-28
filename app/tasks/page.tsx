@@ -5,6 +5,8 @@ import { useApp } from '@/app/providers'
 import { standard, type Item } from '@/lib/model'
 import { ItemRow } from '@/components/item-row'
 import { Kanban } from '@/components/kanban'
+import { ItemPanel } from '@/components/item-panel'
+import { NewItemModal } from '@/components/new-item-modal'
 import { Plus, List, LayoutGrid } from 'lucide-react'
 
 export default function TasksPage() {
@@ -12,6 +14,8 @@ export default function TasksPage() {
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [view, setView] = useState<'table' | 'kanban'>('table')
+  const [openItem, setOpenItem] = useState<Item | null>(null)
+  const [showNew, setShowNew] = useState(false)
 
   const all = db.items.filter(x => x.kind === 'Task')
   const items: Item[] = all.filter(x =>
@@ -26,7 +30,7 @@ export default function TasksPage() {
           <h1>{t('Tasks')}</h1>
           <p>{all.length} {all.length === 1 ? 'task' : 'tasks'}</p>
         </div>
-        <button className="primary" disabled><Plus size={16} />{t('Add task')}</button>
+        <button className="primary" onClick={() => setShowNew(true)}><Plus size={16} />{t('Add task')}</button>
       </div>
       <div className="tools">
         <input
@@ -60,11 +64,20 @@ export default function TasksPage() {
       ) : view === 'table' ? (
         <section>
           {items.length
-            ? items.map(x => <ItemRow key={x.id} item={x} t={t} />)
+            ? items.map(x => <ItemRow key={x.id} item={x} t={t} onSelect={setOpenItem} />)
             : <p>{t('No results')}</p>}
         </section>
       ) : (
-        <Kanban items={items} t={t} />
+        <Kanban items={items} t={t} onSelect={setOpenItem} />
+      )}
+
+      {openItem && <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />}
+      {showNew && (
+        <NewItemModal
+          kind="Task"
+          onClose={() => setShowNew(false)}
+          onCreated={item => { setShowNew(false); setOpenItem(item) }}
+        />
       )}
     </>
   )

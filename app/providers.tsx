@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
-import { initial, type State } from '@/lib/model'
+import { initial, statuses, validate, type State, type Item } from '@/lib/model'
 import zhTW from './zh-TW.json'
 
 type Locale = 'en' | 'zh-TW'
@@ -26,6 +26,12 @@ interface AppContextValue {
   db: State
   dbLoading: boolean
   workspaceId: string | null
+  createItem: (kind: string, fields: Partial<Item>) => Promise<Item | null>
+  updateItem: (id: string, fields: Partial<Item>) => Promise<void>
+  deleteItem: (id: string) => Promise<void>
+  addLog: (action: string, before: Item, after: Item) => Promise<void>
+  updateProject: (fields: Partial<Item>) => Promise<void>
+  restoreDb: (state: State) => Promise<string | null>
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -58,14 +64,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLocaleState('zh-TW')
       }
     }
-
     const savedTheme = localStorage.getItem('theme')
     if (savedTheme === 'dark') setDarkState(true)
-
     if (window.innerWidth < 850) setSmall(true)
-
     setMounted(true)
-
     const handleKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault()
@@ -80,16 +82,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // Auth state
   useEffect(() => {
     const supabase = createClient()
-
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user)
       setAuthLoading(false)
     })
-
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
     })
-
     return () => subscription.unsubscribe()
   }, [])
 
@@ -103,7 +102,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDbLoading(true)
     const supabase = createClient()
 
-    // Check for existing workspace
     const { data: ws, error: wsErr } = await supabase
       .from('workspaces')
       .select('id, project')
@@ -117,7 +115,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (!ws) {
-      // First login: create workspace and seed with initial data
       const { data: newWs, error: insertErr } = await supabase
         .from('workspaces')
         .insert({ owner_id: userId, project: initial.project })
@@ -142,24 +139,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setDb(initial)
       }
     } else {
-      // Existing workspace: load from DB
       setWorkspaceId(ws.id)
-
       const [{ data: itemRows }, { data: logRows }] = await Promise.all([
-        supabase
-          .from('items')
-          .select('data')
-          .eq('workspace_id', ws.id),
-        supabase
-          .from('logs')
-          .select('action, time, before_data, after_data')
-          .eq('workspace_id', ws.id)
-          .order('time', { ascending: true }),
+        supabase.from('items').select('data').eq('workspace_id', ws.id),
+        supabase.from('logs').select('action, time, before_data, after_data')
+          .eq('workspace_id', ws.id).order('time', { ascending: true }),
       ])
-
       setDb({
         project: ws.project as State['project'],
-        items: (itemRows ?? []).map(r => r.data as State['items'][number]),
+        items: (itemRows ?? []).map(r => r.data as Item),
         logs: (logRows ?? []).map(r => ({
           action: r.action,
           time: r.time,
@@ -172,13 +160,141 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDbLoading(false)
   }
 
-  // Apply dark class to <html>
+  // ── CRUD ────────────────────────────────────────────────────────
+
+  function generateId(kind: string, currentItems: Item[]): string {
+    const prefix: Record<string, string> = {
+      Task: 'TK-', Finding: 'FN-', Decision: 'DC-', Handoff: 'HO-',
+    }
+    const p = prefix[kind] ?? kind.slice(0, 2).toUpperCase() + '-'
+    const nums = currentItems
+      .filter(x => x.id.startsWith(p))
+      .map(x => parseInt(x.id.slice(p.length)))
+      .filter(n => !isNaN(n))
+    const max = nums.length ? Math.max(...nums) : 0
+    return p + String(max + 1).padStart(2, '0')
+  }
+
+  async function createItem(kind: string, fields: Partial<Item>): Promise<Item | null> {
+    if (!workspaceId) return null
+    const supabase = createClient()
+    let newItem: Item | null = null
+
+    setDb(prev => {
+      const id = generateId(kind, prev.items)
+      newItem = {
+        id,
+        kind,
+        status: statuses(kind)[0],
+        name: '',
+        ...fields,
+      }
+      return { ...prev, items: [...prev.items, newItem!] }
+    })
+
+    if (!newItem) return null
+
+    const { error } = await supabase.from('items').insert({
+      id: newItem.id,
+      workspace_id: workspaceId,
+      data: newItem,
+    })
+    if (error) {
+      console.error('[createItem]', error)
+      setDb(prev => ({ ...prev, items: prev.items.filter(x => x.id !== newItem!.id) }))
+      return null
+    }
+    return newItem
+  }
+
+  async function updateItem(id: string, fields: Partial<Item>): Promise<void> {
+    if (!workspaceId) return
+    const supabase = createClient()
+    let updated: Item | undefined
+
+    setDb(prev => {
+      const existing = prev.items.find(x => x.id === id)
+      if (!existing) return prev
+      updated = { ...existing, ...fields }
+      return { ...prev, items: prev.items.map(x => x.id === id ? updated! : x) }
+    })
+
+    if (!updated) return
+    const { error } = await supabase.from('items')
+      .update({ data: updated, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .eq('workspace_id', workspaceId)
+    if (error) console.error('[updateItem]', error)
+  }
+
+  async function deleteItem(id: string): Promise<void> {
+    if (!workspaceId) return
+    const supabase = createClient()
+    setDb(prev => ({ ...prev, items: prev.items.filter(x => x.id !== id) }))
+    const { error } = await supabase.from('items')
+      .delete()
+      .eq('id', id)
+      .eq('workspace_id', workspaceId)
+    if (error) console.error('[deleteItem]', error)
+  }
+
+  async function addLog(action: string, before: Item, after: Item): Promise<void> {
+    if (!workspaceId) return
+    const supabase = createClient()
+    const time = new Date().toISOString()
+    setDb(prev => ({ ...prev, logs: [...prev.logs, { action, time, before, after }] }))
+    const { error } = await supabase.from('logs').insert({
+      workspace_id: workspaceId,
+      action,
+      time,
+      before_data: before,
+      after_data: after,
+    })
+    if (error) console.error('[addLog]', error)
+  }
+
+  async function restoreDb(state: State): Promise<string | null> {
+    if (!workspaceId) return 'Not connected'
+    try { validate(state) } catch (e) { return (e as Error).message }
+    const supabase = createClient()
+    const { error: projErr } = await supabase.from('workspaces')
+      .update({ project: state.project, updated_at: new Date().toISOString() })
+      .eq('id', workspaceId)
+    if (projErr) return projErr.message
+    await supabase.from('items').delete().eq('workspace_id', workspaceId)
+    await supabase.from('logs').delete().eq('workspace_id', workspaceId)
+    if (state.items.length) {
+      const { error: itemsErr } = await supabase.from('items').insert(
+        state.items.map(item => ({ id: item.id, workspace_id: workspaceId, data: item }))
+      )
+      if (itemsErr) return itemsErr.message
+    }
+    setDb({ ...state, logs: [] })
+    return null
+  }
+
+  async function updateProject(fields: Partial<Item>): Promise<void> {
+    if (!workspaceId) return
+    const supabase = createClient()
+    let updated: Item | undefined
+    setDb(prev => {
+      updated = { ...prev.project, ...fields }
+      return { ...prev, project: updated! }
+    })
+    if (!updated) return
+    const { error } = await supabase.from('workspaces')
+      .update({ project: updated, updated_at: new Date().toISOString() })
+      .eq('id', workspaceId)
+    if (error) console.error('[updateProject]', error)
+  }
+
+  // ── Theme / locale ───────────────────────────────────────────────
+
   useEffect(() => {
     if (!mounted) return
     document.documentElement.classList.toggle('dark', dark)
   }, [dark, mounted])
 
-  // Sync locale to <html lang>
   useEffect(() => {
     if (!mounted) return
     document.documentElement.lang = locale
@@ -224,6 +340,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       search, setSearch, t,
       user, authLoading, signIn, signOut,
       db, dbLoading, workspaceId,
+      createItem, updateItem, deleteItem, addLog, updateProject, restoreDb,
     }}>
       <div className={[dark && 'dark', small && 'small'].filter(Boolean).join(' ')}>
         {mounted ? children : null}

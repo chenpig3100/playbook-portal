@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useApp } from '@/app/providers'
 import { phases, goals, standard, done, type Item } from '@/lib/model'
 import { ItemRow } from '@/components/item-row'
+import { ItemPanel } from '@/components/item-panel'
 
 function percent(items: Item[]) {
   return Math.round(100 * items.filter(done).length / (items.length || 1))
@@ -14,6 +15,7 @@ export default function LearningPage() {
   const [q, setQ] = useState('')
   const [phaseFilter, setPhaseFilter] = useState('')
   const [status, setStatus] = useState('')
+  const [openItem, setOpenItem] = useState<Item | null>(null)
 
   const all = db.items.filter(x => x.kind === 'Learning')
 
@@ -58,11 +60,13 @@ export default function LearningPage() {
                 <small>{percent(all.filter(x => +x.phase === i))}%</small>
               </summary>
               <p>{t(goals[i])}</p>
-              {group.map(x => <ItemRow key={x.id} item={x} t={t} />)}
+              {group.map(x => <ItemRow key={x.id} item={x} t={t} onSelect={setOpenItem} />)}
             </details>
           </section>
         )
       })}
+
+      {openItem && <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />}
     </>
   )
 }

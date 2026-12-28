@@ -5,6 +5,8 @@ import { Plus, NotebookText } from 'lucide-react'
 import { useApp } from '@/app/providers'
 import { statuses, type Item } from '@/lib/model'
 import { ItemRow } from '@/components/item-row'
+import { ItemPanel } from '@/components/item-panel'
+import { NewItemModal } from '@/components/new-item-modal'
 
 export default function FindingsPage() {
   const { t, locale, db } = useApp()
@@ -12,6 +14,8 @@ export default function FindingsPage() {
   const [tag, setTag] = useState('')
   const [parent, setParent] = useState('')
   const [status, setStatus] = useState('')
+  const [openItem, setOpenItem] = useState<Item | null>(null)
+  const [showNew, setShowNew] = useState(false)
 
   const { items } = db
   const all = items.filter(x => x.kind === 'Finding')
@@ -33,7 +37,7 @@ export default function FindingsPage() {
     <>
       <div className="heading">
         <div><h1>{t('Research Findings')}</h1></div>
-        <button className="primary" disabled><Plus size={16} />{addLabel}</button>
+        <button className="primary" onClick={() => setShowNew(true)}><Plus size={16} />{addLabel}</button>
       </div>
       <div className="tools">
         <input
@@ -57,7 +61,7 @@ export default function FindingsPage() {
         </select>
       </div>
       {filtered.length ? (
-        <section>{filtered.map(x => <ItemRow key={x.id} item={x} t={t} />)}</section>
+        <section>{filtered.map(x => <ItemRow key={x.id} item={x} t={t} onSelect={setOpenItem} />)}</section>
       ) : (
         <section>
           <div className="empty">
@@ -65,6 +69,15 @@ export default function FindingsPage() {
             <b>{t('No matching records')}</b>
           </div>
         </section>
+      )}
+
+      {openItem && <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />}
+      {showNew && (
+        <NewItemModal
+          kind="Finding"
+          onClose={() => setShowNew(false)}
+          onCreated={item => { setShowNew(false); setOpenItem(item) }}
+        />
       )}
     </>
   )

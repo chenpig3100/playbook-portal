@@ -7,6 +7,8 @@ import {
   phases, goals, milestones, standard, stages, done, type Item,
 } from '@/lib/model'
 import { ItemRow, Badge } from '@/components/item-row'
+import { ItemPanel } from '@/components/item-panel'
+import { NewItemModal } from '@/components/new-item-modal'
 
 function percent(items: Item[]) {
   return Math.round(100 * items.filter(done).length / (items.length || 1))
@@ -18,6 +20,9 @@ export default function RoadmapPage() {
   const [phaseFilter, setPhaseFilter] = useState('')
   const [stageFilter, setStageFilter] = useState('')
   const [status, setStatus] = useState('')
+  const [openItem, setOpenItem] = useState<Item | null>(null)
+  const [showNew, setShowNew] = useState(false)
+  const [newParent, setNewParent] = useState('')
 
   const { items } = db
   const base = items.filter(x => x.kind === 'Research' || x.kind === 'Learning')
@@ -32,11 +37,16 @@ export default function RoadmapPage() {
     (!status || x.status === status)
   )
 
+  function openNewTask(parentId = '') {
+    setNewParent(parentId)
+    setShowNew(true)
+  }
+
   return (
     <>
       <div className="heading">
         <div><h1>{t('Roadmap')}</h1></div>
-        <button className="primary" disabled><Plus size={16} />{t('Add task')}</button>
+        <button className="primary" onClick={() => openNewTask()}><Plus size={16} />{t('Add task')}</button>
       </div>
       <div className="tools">
         <input
@@ -80,11 +90,11 @@ export default function RoadmapPage() {
                     <Badge item={x} t={t} />
                   </summary>
                   <div className="tools">
-                    <button disabled>{t('View details')}</button>
-                    <button disabled>{t('Add task')}</button>
+                    <button onClick={() => setOpenItem(x)}>{t('View details')}</button>
+                    <button onClick={() => openNewTask(x.id)}>{t('Add task')}</button>
                   </div>
                   {items.filter(y => y.parent === x.id).map(y => (
-                    <ItemRow key={y.id} item={y} t={t} />
+                    <ItemRow key={y.id} item={y} t={t} onSelect={setOpenItem} />
                   ))}
                 </details>
               ))}
@@ -93,7 +103,7 @@ export default function RoadmapPage() {
                   <h3>{t('Phase deliverables')}</h3>
                   {items
                     .filter(x => x.parent === 'Phase ' + (i + 1))
-                    .map(x => <ItemRow key={x.id} item={x} t={t} />)}
+                    .map(x => <ItemRow key={x.id} item={x} t={t} onSelect={setOpenItem} />)}
                 </>
               )}
               {i >= 2 && (
@@ -105,6 +115,16 @@ export default function RoadmapPage() {
           </section>
         )
       })}
+
+      {openItem && <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />}
+      {showNew && (
+        <NewItemModal
+          kind="Task"
+          defaultParent={newParent}
+          onClose={() => setShowNew(false)}
+          onCreated={item => { setShowNew(false); setOpenItem(item) }}
+        />
+      )}
     </>
   )
 }

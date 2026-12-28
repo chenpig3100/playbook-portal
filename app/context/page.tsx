@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Copy, Download } from 'lucide-react'
 import { useApp } from '@/app/providers'
 import {
   phases, stages, done, links, scope, method, instructions, type Item,
 } from '@/lib/model'
+import { ItemPanel } from '@/components/item-panel'
 
 function download(name: string, data: unknown) {
   const a = document.createElement('a')
@@ -21,13 +22,15 @@ function download(name: string, data: unknown) {
 }
 
 export default function ContextPage() {
-  const { t, locale, db } = useApp()
+  const { t, locale, db, createItem } = useApp()
   const { project, items } = db
 
   const all = items.filter(x => ['Research', 'Learning', 'Task'].includes(x.kind))
   const [selectedId, setSelectedId] = useState(all[0]?.id ?? '')
   const [preview, setPreview] = useState(false)
   const [msg, setMsg] = useState('')
+  const [openItem, setOpenItem] = useState<Item | null>(null)
+  const importRef = useRef<HTMLInputElement>(null)
 
   const get = (id: string) => items.find(x => x.id === id)
 
@@ -111,6 +114,27 @@ export default function ContextPage() {
     setTimeout(() => setMsg(''), 2500)
   }
 
+  async function recordHandoff() {
+    const name = 'Session ' + new Date().toLocaleDateString(locale)
+    const item = await createItem('Handoff', { parent: x.id, name })
+    if (item) setOpenItem(item)
+  }
+
+  async function importHandoff(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    try {
+      const data = JSON.parse(await file.text())
+      if (typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid format')
+      const item = await createItem('Handoff', { ...data })
+      if (item) setOpenItem(item)
+    } catch (err) {
+      setMsg((err as Error).message || 'Failed to import')
+      setTimeout(() => setMsg(''), 3000)
+    }
+    e.target.value = ''
+  }
+
   // Session handoff template fields
   const handoffFields = ['Completed', 'Findings', 'Decisions', 'Deliverables', 'Evidence', 'Remaining', 'Blockers', 'Next']
   const handoffTemplate = Object.fromEntries([
@@ -150,13 +174,22 @@ export default function ContextPage() {
         <h3>Session handoff</h3>
         <p>Record a session for review. Task status stays unchanged.</p>
         <div className="tools">
-          <button disabled>Record handoff</button>
+          <button className="primary" onClick={recordHandoff}>Record handoff</button>
           <button onClick={() => download('handoff.json', handoffTemplate)}>
             <Download size={16} />Download template
           </button>
-          <button disabled>Import handoff</button>
+          <button onClick={() => importRef.current?.click()}>Import handoff</button>
+          <input
+            ref={importRef}
+            type="file"
+            accept=".json"
+            style={{ display: 'none' }}
+            onChange={importHandoff}
+          />
         </div>
       </section>
+
+      {openItem && <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />}
     </>
   )
 }

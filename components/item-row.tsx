@@ -18,9 +18,15 @@ export function Badge({ item, t }: { item: Item; t: (k: string) => string }) {
   )
 }
 
-export function ItemRow({ item, t }: { item: Item; t: (k: string) => string }) {
+export function ItemRow({
+  item, t, onSelect,
+}: {
+  item: Item
+  t: (k: string) => string
+  onSelect?: (item: Item) => void
+}) {
   return (
-    <button className="row">
+    <button className="row" onClick={() => onSelect?.(item)}>
       <small>{item.id}</small>
       <b>{item.name}</b>
       {item.Depth && <small>{item.Depth}</small>}

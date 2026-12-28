@@ -6,6 +6,7 @@ import { useApp } from '@/app/providers'
 import { phases, goals, standard, done, type Item } from '@/lib/model'
 import { ItemRow } from '@/components/item-row'
 import { Kanban } from '@/components/kanban'
+import { ItemPanel } from '@/components/item-panel'
 
 function percent(items: Item[]) {
   return Math.round(100 * items.filter(done).length / (items.length || 1))
@@ -18,6 +19,7 @@ export default function ResearchPage() {
   const [depth, setDepth] = useState('')
   const [status, setStatus] = useState('')
   const [view, setView] = useState<'table' | 'kanban'>('table')
+  const [openItem, setOpenItem] = useState<Item | null>(null)
 
   const { items } = db
   const all = items.filter(x => x.kind === 'Research')
@@ -67,7 +69,7 @@ export default function ResearchPage() {
       </div>
       {view === 'kanban' ? (
         filtered.length
-          ? <Kanban items={filtered} t={t} />
+          ? <Kanban items={filtered} t={t} onSelect={setOpenItem} />
           : <section><p>{t('No results')}</p></section>
       ) : (
         [0, 1, 2].map(i => {
@@ -81,16 +83,18 @@ export default function ResearchPage() {
                   <small>{percent(all.filter(x => +x.phase === i))}%</small>
                 </summary>
                 <p>{t(goals[i])}</p>
-                {group.map(x => <ItemRow key={x.id} item={x} t={t} />)}
+                {group.map(x => <ItemRow key={x.id} item={x} t={t} onSelect={setOpenItem} />)}
                 <h3>{t('Phase deliverables')}</h3>
                 {items
                   .filter(x => x.parent === 'Phase ' + (i + 1))
-                  .map(x => <ItemRow key={x.id} item={x} t={t} />)}
+                  .map(x => <ItemRow key={x.id} item={x} t={t} onSelect={setOpenItem} />)}
               </details>
             </section>
           )
         })
       )}
+
+      {openItem && <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />}
     </>
   )
 }

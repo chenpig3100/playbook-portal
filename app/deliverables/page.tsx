@@ -5,11 +5,15 @@ import { Plus, Package } from 'lucide-react'
 import { useApp } from '@/app/providers'
 import { statuses, type Item } from '@/lib/model'
 import { ItemRow } from '@/components/item-row'
+import { ItemPanel } from '@/components/item-panel'
+import { NewItemModal } from '@/components/new-item-modal'
 
 export default function DeliverablesPage() {
   const { t, locale, db } = useApp()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
+  const [openItem, setOpenItem] = useState<Item | null>(null)
+  const [showNew, setShowNew] = useState(false)
 
   const all = db.items.filter(x => x.kind === 'Deliverable')
 
@@ -27,7 +31,7 @@ export default function DeliverablesPage() {
           <h1>{t('Deliverables')}</h1>
           <p>{all.length} items</p>
         </div>
-        <button className="primary" disabled><Plus size={16} />{addLabel}</button>
+        <button className="primary" onClick={() => setShowNew(true)}><Plus size={16} />{addLabel}</button>
       </div>
       <div className="tools">
         <input
@@ -41,7 +45,7 @@ export default function DeliverablesPage() {
         </select>
       </div>
       {filtered.length ? (
-        <section>{filtered.map(x => <ItemRow key={x.id} item={x} t={t} />)}</section>
+        <section>{filtered.map(x => <ItemRow key={x.id} item={x} t={t} onSelect={setOpenItem} />)}</section>
       ) : (
         <section>
           <div className="empty">
@@ -49,6 +53,15 @@ export default function DeliverablesPage() {
             <b>{t('No matching records')}</b>
           </div>
         </section>
+      )}
+
+      {openItem && <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />}
+      {showNew && (
+        <NewItemModal
+          kind="Deliverable"
+          onClose={() => setShowNew(false)}
+          onCreated={item => { setShowNew(false); setOpenItem(item) }}
+        />
       )}
     </>
   )
