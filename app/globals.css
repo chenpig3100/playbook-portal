@@ -163,14 +163,21 @@ h4 {
 .user {
   margin-top: auto;
   border-top: 1px solid var(--line);
-  border-radius: 0;
-  padding: 19px 7px;
+  padding: 8px 7px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
   font-weight: 600;
-  text-align: left;
   color: var(--text);
+  white-space: nowrap;
 }
-.user i { border-radius: 50%; background: var(--light); color: var(--blue); font-size: 14px; }
-.user small { display: block; font-size: 13px; }
+.user i { border-radius: 50%; background: var(--light); color: var(--blue); font-size: 14px; flex-shrink: 0; }
+.user > span { flex: 1; min-width: 0; overflow: hidden; }
+.user small { display: block; font-size: 13px; font-weight: 400; }
+.signout { width: auto !important; padding: 8px !important; margin-left: auto; flex-shrink: 0; color: var(--muted) !important; }
+.signout:hover { color: #d75045 !important; background: var(--track) !important; }
+.small .user { justify-content: center; }
+.small .signout { display: none; }
 
 /* ── Header ──────────────────────────────────────────────────── */
 header {
@@ -564,45 +571,58 @@ pre { font-size: 14px; }
 .auth-card {
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 40px;
+  border-radius: 20px;
+  padding: 56px;
   width: 100%;
-  max-width: 380px;
-  box-shadow: 0 4px 24px #15285908;
+  max-width: 520px;
+  box-shadow: 0 8px 40px #15285912;
 }
 
 .auth-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 20px;
+  gap: 14px;
+  font-size: 28px;
   font-weight: 700;
-  letter-spacing: -.6px;
-  margin-bottom: 28px;
+  letter-spacing: -.8px;
+  margin-bottom: 36px;
 }
 
+.auth-brand i {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.auth-brand svg { width: 28px; height: 28px; }
+
 .auth-card h1 {
-  font-size: 24px;
-  letter-spacing: -.6px;
-  margin-bottom: 6px;
+  font-size: 30px;
+  letter-spacing: -.8px;
+  margin-bottom: 8px;
 }
 
 .auth-card p {
-  margin: 0 0 24px;
+  margin: 0 0 32px;
+  font-size: 16px;
 }
 
 .auth-buttons {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 24px;
+  gap: 12px;
+  margin-top: 32px;
 }
 
 .auth-btn {
   width: 100%;
-  gap: 10px;
-  font-size: 15px;
-  padding: 11px 16px;
+  gap: 12px;
+  font-size: 16px;
+  padding: 14px 20px;
 }
 
 /* ── Item panel ──────────────────────────────────────────────── */
@@ -692,6 +712,40 @@ pre { font-size: 14px; }
   flex-shrink: 0;
 }
 
+/* ── About / info links ──────────────────────────────────────── */
+.about-links {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 4px 0 24px;
+}
+.about-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.about-link:hover { background: var(--track); }
+.about-link svg { color: var(--blue); width: 22px; height: 22px; }
+
+.copyright {
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+  margin: 8px 0 0;
+}
+
 /* ── New item modal ───────────────────────────────────────────── */
 .modal-overlay {
   position: fixed;
@@ -714,6 +768,8 @@ pre { font-size: 14px; }
   flex-direction: column;
   box-shadow: 0 8px 48px #0c193830;
 }
+.modal-lg { width: min(680px, calc(100vw - 32px)); }
+.modal-body-scroll { max-height: 65vh; overflow-y: auto; }
 
 .modal-header {
   display: flex;

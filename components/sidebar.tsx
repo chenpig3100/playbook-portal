@@ -16,7 +16,7 @@ import {
   History,
   Settings,
   PanelLeft,
-  ChevronRight,
+  LogOut,
 } from 'lucide-react'
 import { useApp } from '@/app/providers'
 
@@ -39,8 +39,15 @@ const groups = ['Workspace', 'Knowledge', 'Project management']
 const groupAt: Record<number, string> = { 0: groups[0], 5: groups[1], 8: groups[2] }
 
 export function Sidebar() {
-  const { t, small, setSmall, user, signOut } = useApp()
+  const { t, small, setSmall, user, signOut, locale } = useApp()
   const pathname = usePathname()
+
+  async function handleSignOut() {
+    const confirmed = window.confirm(
+      locale === 'zh-TW' ? '確定要登出嗎？' : 'Sign out of your account?'
+    )
+    if (confirmed) await signOut()
+  }
 
   return (
     <aside>
@@ -67,14 +74,16 @@ export function Sidebar() {
       })}
 
       {/* User */}
-      <button className="user" onClick={signOut} title="Sign out">
+      <div className="user">
         <i>{(user?.user_metadata?.name ?? user?.email ?? 'BC').slice(0, 2).toUpperCase()}</i>
         <span>
           {user?.user_metadata?.name ?? user?.email ?? 'Bryan Chen'}
           <small>{t('Personal workspace')}</small>
         </span>
-        <ChevronRight size={16} style={{ marginLeft: 'auto', color: 'var(--muted)' }} />
-      </button>
+        <button className="signout" onClick={handleSignOut} title={t('Sign out')}>
+          <LogOut size={15} />
+        </button>
+      </div>
     </aside>
   )
 }
