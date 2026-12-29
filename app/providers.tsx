@@ -180,31 +180,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const supabase = createClient()
     let newItem: Item | null = null
 
+    let createdItem!: Item
     setDb(prev => {
       const id = generateId(kind, prev.items)
-      newItem = {
-        id,
-        kind,
-        status: statuses(kind)[0],
-        name: '',
-        ...fields,
-      }
-      return { ...prev, items: [...prev.items, newItem!] }
+      createdItem = { id, kind, status: statuses(kind)[0], name: '', ...fields } as Item
+      return { ...prev, items: [...prev.items, createdItem] }
     })
 
-    if (!newItem) return null
+    if (!createdItem) return null
 
     const { error } = await supabase.from('items').insert({
-      id: newItem.id,
+      id: createdItem.id,
       workspace_id: workspaceId,
-      data: newItem,
+      data: createdItem,
     })
     if (error) {
       console.error('[createItem]', error)
-      setDb(prev => ({ ...prev, items: prev.items.filter(x => x.id !== newItem!.id) }))
+      setDb(prev => ({ ...prev, items: prev.items.filter(x => x.id !== createdItem.id) }))
       return null
     }
-    return newItem
+    return createdItem
   }
 
   async function updateItem(id: string, fields: Partial<Item>): Promise<void> {
@@ -215,7 +210,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setDb(prev => {
       const existing = prev.items.find(x => x.id === id)
       if (!existing) return prev
-      updated = { ...existing, ...fields }
+      updated = { ...existing, ...fields } as Item
       return { ...prev, items: prev.items.map(x => x.id === id ? updated! : x) }
     })
 
@@ -274,7 +269,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const supabase = createClient()
     let updated: Item | undefined
     setDb(prev => {
-      updated = { ...prev.project, ...fields }
+      updated = { ...prev.project, ...fields } as Item
       return { ...prev, project: updated! }
     })
     if (!updated) return
