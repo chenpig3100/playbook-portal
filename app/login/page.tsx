@@ -24,7 +24,7 @@ export default function LoginPage() {
       <div className="auth-card">
         <div className="auth-brand">
           <i style={{ background: '#2c68ed', color: 'white', borderRadius: 12 }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="28" height="28" strokeWidth="1.8">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="36" height="36" strokeWidth="1.8">
               <rect x="2" y="3" width="20" height="14" rx="2"/>
               <path d="M8 21h8M12 17v4"/>
             </svg>

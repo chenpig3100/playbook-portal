@@ -581,24 +581,24 @@ pre { font-size: 14px; }
 .auth-brand {
   display: flex;
   align-items: center;
-  gap: 14px;
-  font-size: 28px;
+  gap: 16px;
+  font-size: 36px;
   font-weight: 700;
-  letter-spacing: -.8px;
+  letter-spacing: -1px;
   margin-bottom: 36px;
 }
 
 .auth-brand i {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.auth-brand svg { width: 28px; height: 28px; }
+.auth-brand svg { width: 36px; height: 36px; }
 
 .auth-card h1 {
   font-size: 30px;
