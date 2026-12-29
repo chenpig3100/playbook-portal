@@ -15,9 +15,18 @@ function GoogleIcon() {
 }
 
 export default function LoginPage() {
-  const { signIn } = useApp()
+  const { signIn, signInAsGuest, locale } = useApp()
   const params = useSearchParams()
   const error = params.get('error')
+
+  function handleGuestSignIn() {
+    const confirmed = window.confirm(
+      locale === 'zh-TW'
+        ? '訪客模式下所有資料僅保存在記憶體中，關閉頁面後將會消失。\n\n確定要以訪客身分繼續嗎？'
+        : 'In guest mode, all data is stored in memory only and will be lost when you close the page.\n\nContinue as guest?'
+    )
+    if (confirmed) signInAsGuest()
+  }
 
   return (
     <div className="auth-page">
@@ -29,7 +38,7 @@ export default function LoginPage() {
               <path d="M8 21h8M12 17v4"/>
             </svg>
           </i>
-          <span>Playbook</span>
+          <span>Engineering Playbook</span>
         </div>
         <h1>Welcome back</h1>
         <p>Sign in to your engineering workspace</p>
@@ -48,6 +57,9 @@ export default function LoginPage() {
               <path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12c0-5.523-4.477-10-10-10z"/>
             </svg>
             Continue with GitHub
+          </button>
+          <button className="auth-guest" onClick={handleGuestSignIn}>
+            Continue as guest
           </button>
         </div>
       </div>

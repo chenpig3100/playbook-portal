@@ -25,6 +25,11 @@ export async function proxy(request: NextRequest) {
     }
   )
 
+  // Allow guest mode (cookie set client-side by signInAsGuest)
+  if (request.cookies.get('playbook-guest')?.value === '1') {
+    return supabaseResponse
+  }
+
   // Use getUser() not getSession() — getSession() can be spoofed by the client
   const { data: { user } } = await supabase.auth.getUser()
 

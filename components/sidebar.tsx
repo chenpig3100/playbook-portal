@@ -39,7 +39,7 @@ const groups = ['Workspace', 'Knowledge', 'Project management']
 const groupAt: Record<number, string> = { 0: groups[0], 5: groups[1], 8: groups[2] }
 
 export function Sidebar() {
-  const { t, small, setSmall, user, signOut, locale } = useApp()
+  const { t, small, setSmall, user, guestMode, signOut, locale } = useApp()
   const pathname = usePathname()
 
   async function handleSignOut() {
@@ -54,7 +54,7 @@ export function Sidebar() {
       {/* Brand */}
       <Link href="/" className="brand" style={{ textDecoration: 'none' }}>
         <i><Layers /></i>
-        <span>Playbook</span>
+        <span>Engineering Playbook</span>
       </Link>
 
       {/* Navigation */}
@@ -75,10 +75,10 @@ export function Sidebar() {
 
       {/* User */}
       <div className="user">
-        <i>{(user?.user_metadata?.name ?? user?.email ?? 'BC').slice(0, 2).toUpperCase()}</i>
+        <i>{guestMode ? 'GU' : (user?.user_metadata?.name ?? user?.email ?? 'BC').slice(0, 2).toUpperCase()}</i>
         <span>
-          {user?.user_metadata?.name ?? user?.email ?? 'Bryan Chen'}
-          <small>{t('Personal workspace')}</small>
+          {guestMode ? (locale === 'zh-TW' ? '訪客' : 'Guest') : (user?.user_metadata?.name ?? user?.email ?? 'Bryan Chen')}
+          <small>{guestMode ? (locale === 'zh-TW' ? '訪客工作區' : 'Guest workspace') : t('Personal workspace')}</small>
         </span>
         <button className="signout" onClick={handleSignOut} title={t('Sign out')}>
           <LogOut size={15} />

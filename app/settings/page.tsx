@@ -22,7 +22,7 @@ function AboutModal({ locale, onClose }: { locale: string; onClose: () => void }
       <div className="modal-overlay" onClick={onClose} />
       <div className="modal modal-lg" role="dialog" aria-modal="true">
         <div className="modal-header">
-          <b style={{ flex: 1 }}>{isZh ? '關於 Playbook' : 'About Playbook'}</b>
+          <b style={{ flex: 1 }}>{isZh ? '關於 Engineering Playbook' : 'About Engineering Playbook'}</b>
           <button onClick={onClose} style={{ background: 'none', border: 0, padding: 6, cursor: 'pointer', color: 'var(--muted)' }}>
             <X size={18} />
           </button>
@@ -30,15 +30,15 @@ function AboutModal({ locale, onClose }: { locale: string; onClose: () => void }
         <div className="modal-body modal-body-scroll" style={{ gap: 20 }}>
           <div>
             <p style={{ margin: 0, fontWeight: 600, color: 'var(--text)', fontSize: 15 }}>
-              Playbook Management Portal
+              Engineering Playbook
             </p>
             <p style={{ margin: '2px 0 0', fontSize: 13 }}>Version 1.0 · 2026</p>
           </div>
 
           <p style={{ margin: 0 }}>
             {isZh
-              ? 'Playbook 是個人工程管理入口，專為 AI 輔助開發工作流程設計。它提供一個結構化的工作區，讓你系統性地規劃、追蹤並記錄工程研究、學習歷程與專案決策，確保跨 AI 工作階段的知識連貫性。'
-              : 'Playbook is a personal engineering management portal built for AI-assisted development workflows. It provides a structured workspace to plan, track, and document engineering research, learning, and project decisions — ensuring continuity across AI sessions.'}
+              ? 'Engineering Playbook 是個人工程管理入口，專為 AI 輔助開發工作流程設計。它提供一個結構化的工作區，讓你系統性地規劃、追蹤並記錄工程研究、學習歷程與專案決策，確保跨 AI 工作階段的知識連貫性。'
+              : 'Engineering Playbook is a personal engineering management portal built for AI-assisted development workflows. It provides a structured workspace to plan, track, and document engineering research, learning, and project decisions — ensuring continuity across AI sessions.'}
           </p>
 
           <div>
@@ -93,11 +93,11 @@ function PrivacyModal({ locale, onClose }: { locale: string; onClose: () => void
     ['你的資料，你的工作區',
       '所有工作區資料——包括研究紀錄、筆記、任務、決策、研究發現與活動歷程——僅儲存在你專屬的私有 Supabase 工作區。每位使用者的工作區完全隔離，其他使用者無法存取你的資料。'],
     ['身分驗證',
-      '登入功能透過 Google 和 GitHub OAuth 處理，由 Supabase Auth 安全管理。Playbook 不會儲存或管理密碼。系統僅使用你的電子郵件地址與顯示名稱來關聯你的帳號與工作區。'],
+      '登入功能透過 Google 和 GitHub OAuth 處理，由 Supabase Auth 安全管理。Engineering Playbook 不會儲存或管理密碼。系統僅使用你的電子郵件地址與顯示名稱來關聯你的帳號與工作區。'],
     ['資料分享',
-      '你的資料絕不會與任何第三方分享。Playbook 不會將你的資訊出售、轉讓或揭露給任何外部服務、廣告商或分析提供商。'],
+      '你的資料絕不會與任何第三方分享。Engineering Playbook 不會將你的資訊出售、轉讓或揭露給任何外部服務、廣告商或分析提供商。'],
     ['分析與追蹤',
-      'Playbook 不使用任何分析、廣告或行為追蹤工具，不加載任何第三方指令碼。Cookie 僅限於 Supabase 身分驗證所需的範圍。'],
+      'Engineering Playbook 不使用任何分析、廣告或行為追蹤工具，不加載任何第三方指令碼。Cookie 僅限於 Supabase 身分驗證所需的範圍。'],
     ['資料匯出與刪除',
       '你可以隨時從設定頁面將完整工作區匯出為 JSON 備份檔案。如需申請帳號或資料刪除，請聯絡 chenpig3100@gmail.com。'],
     ['聯絡方式',
@@ -106,11 +106,11 @@ function PrivacyModal({ locale, onClose }: { locale: string; onClose: () => void
     ['Your data, your workspace',
       'All workspace data — including research records, notes, tasks, decisions, findings, and activity logs — is stored exclusively in your private Supabase workspace. Each user\'s workspace is fully isolated; no other user can access your data.'],
     ['Authentication',
-      'Sign-in is handled through Google and GitHub OAuth, managed securely by Supabase Auth. Playbook does not store or manage passwords. Only your email address and display name are used to associate your account with your workspace.'],
+      'Sign-in is handled through Google and GitHub OAuth, managed securely by Supabase Auth. Engineering Playbook does not store or manage passwords. Only your email address and display name are used to associate your account with your workspace.'],
     ['Data sharing',
-      'Your data is never shared with any third party. Playbook does not sell, transfer, or disclose your information to any external service, advertiser, or analytics provider.'],
+      'Your data is never shared with any third party. Engineering Playbook does not sell, transfer, or disclose your information to any external service, advertiser, or analytics provider.'],
     ['Analytics and tracking',
-      'Playbook does not use any analytics, advertising, or behavioral tracking tools. No third-party scripts are loaded. Cookies are limited to those required for Supabase authentication.'],
+      'Engineering Playbook does not use any analytics, advertising, or behavioral tracking tools. No third-party scripts are loaded. Cookies are limited to those required for Supabase authentication.'],
     ['Data export and deletion',
       'You can export your complete workspace at any time as a JSON backup file from the Settings page. To request account or data deletion, contact chenpig3100@gmail.com.'],
     ['Contact',

@@ -130,9 +130,9 @@ aside button:hover { background: var(--track); }
   display: flex;
   align-items: center;
   color: var(--text);
-  font-size: 22px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: -.75px;
+  letter-spacing: -.5px;
   gap: 10px;
   padding-left: 9px;
 }
@@ -572,7 +572,7 @@ pre { font-size: 14px; }
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 20px;
-  padding: 56px;
+  padding: 36px;
   width: 100%;
   max-width: 520px;
   box-shadow: 0 8px 40px #15285912;
@@ -581,11 +581,13 @@ pre { font-size: 14px; }
 .auth-brand {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 16px;
   font-size: 36px;
   font-weight: 700;
-  letter-spacing: -1px;
+  letter-spacing: -.8px;
   margin-bottom: 36px;
+  white-space: nowrap;
 }
 
 .auth-brand i {
@@ -623,6 +625,20 @@ pre { font-size: 14px; }
   gap: 12px;
   font-size: 16px;
   padding: 14px 20px;
+}
+
+.auth-guest {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  font-size: 14px;
+  color: #2c68ed;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.auth-guest:hover {
+  background: none;
+  text-decoration: underline;
 }
 
 /* ── Item panel ──────────────────────────────────────────────── */

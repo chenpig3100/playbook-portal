@@ -7,8 +7,8 @@ import { AppShell } from '@/components/app-shell'
 const inter = Inter({ subsets: ['latin'], display: 'swap' })
 
 export const metadata: Metadata = {
-  title: 'Playbook Management Portal',
-  description: 'Engineering Playbook project management workspace',
+  title: 'Engineering Playbook',
+  description: 'Personal engineering management portal for AI-assisted development',
   icons: { icon: '/icon.svg' },
 }
 

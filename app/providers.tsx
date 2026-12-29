@@ -21,7 +21,9 @@ interface AppContextValue {
   t: (key: string) => string
   user: User | null
   authLoading: boolean
+  guestMode: boolean
   signIn: (provider: 'google' | 'github') => Promise<void>
+  signInAsGuest: () => void
   signOut: () => Promise<void>
   db: State
   dbLoading: boolean
@@ -53,6 +55,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [db, setDb] = useState<State>(initial)
   const [dbLoading, setDbLoading] = useState(false)
   const [workspaceId, setWorkspaceId] = useState<string | null>(null)
+  const [guestMode, setGuestMode] = useState(false)
   const router = useRouter()
 
   useEffect(() => {
@@ -176,9 +179,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function createItem(kind: string, fields: Partial<Item>): Promise<Item | null> {
-    if (!workspaceId) return null
-    const supabase = createClient()
-    let newItem: Item | null = null
+    if (!workspaceId && !guestMode) return null
 
     let createdItem!: Item
     setDb(prev => {
@@ -188,7 +189,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     })
 
     if (!createdItem) return null
+    if (guestMode) return createdItem
 
+    const supabase = createClient()
     const { error } = await supabase.from('items').insert({
       id: createdItem.id,
       workspace_id: workspaceId,
@@ -203,8 +206,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function updateItem(id: string, fields: Partial<Item>): Promise<void> {
-    if (!workspaceId) return
-    const supabase = createClient()
+    if (!workspaceId && !guestMode) return
     let updated: Item | undefined
 
     setDb(prev => {
@@ -214,7 +216,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return { ...prev, items: prev.items.map(x => x.id === id ? updated! : x) }
     })
 
-    if (!updated) return
+    if (!updated || guestMode) return
+    const supabase = createClient()
     const { error } = await supabase.from('items')
       .update({ data: updated, updated_at: new Date().toISOString() })
       .eq('id', id)
@@ -223,9 +226,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function deleteItem(id: string): Promise<void> {
-    if (!workspaceId) return
-    const supabase = createClient()
+    if (!workspaceId && !guestMode) return
     setDb(prev => ({ ...prev, items: prev.items.filter(x => x.id !== id) }))
+    if (guestMode) return
+    const supabase = createClient()
     const { error } = await supabase.from('items')
       .delete()
       .eq('id', id)
@@ -234,10 +238,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function addLog(action: string, before: Item, after: Item): Promise<void> {
-    if (!workspaceId) return
-    const supabase = createClient()
+    if (!workspaceId && !guestMode) return
     const time = new Date().toISOString()
     setDb(prev => ({ ...prev, logs: [...prev.logs, { action, time, before, after }] }))
+    if (guestMode) return
+    const supabase = createClient()
     const { error } = await supabase.from('logs').insert({
       workspace_id: workspaceId,
       action,
@@ -249,8 +254,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function restoreDb(state: State): Promise<string | null> {
-    if (!workspaceId) return 'Not connected'
+    if (!workspaceId && !guestMode) return 'Not connected'
     try { validate(state) } catch (e) { return (e as Error).message }
+    if (guestMode) { setDb(state); return null }
     const supabase = createClient()
     const { data, error } = await supabase.rpc('restore_workspace', {
       p_workspace_id: workspaceId,
@@ -265,14 +271,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function updateProject(fields: Partial<Item>): Promise<void> {
-    if (!workspaceId) return
-    const supabase = createClient()
+    if (!workspaceId && !guestMode) return
     let updated: Item | undefined
     setDb(prev => {
       updated = { ...prev.project, ...fields } as Item
       return { ...prev, project: updated! }
     })
-    if (!updated) return
+    if (!updated || guestMode) return
+    const supabase = createClient()
     const { error } = await supabase.from('workspaces')
       .update({ project: updated, updated_at: new Date().toISOString() })
       .eq('id', workspaceId)
@@ -312,7 +318,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     })
   }
 
+  function signInAsGuest() {
+    document.cookie = 'playbook-guest=1; path=/'
+    setGuestMode(true)
+    setDb(initial)
+    router.push('/')
+  }
+
   async function signOut() {
+    if (guestMode) {
+      document.cookie = 'playbook-guest=; path=/; max-age=0'
+      setGuestMode(false)
+      setDb(initial)
+      router.push('/login')
+      return
+    }
     const supabase = createClient()
     await supabase.auth.signOut()
     router.push('/login')
@@ -329,7 +349,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <AppContext.Provider value={{
       locale, setLocale, dark, setDark, small, setSmall,
       search, setSearch, t,
-      user, authLoading, signIn, signOut,
+      user, authLoading, guestMode, signIn, signInAsGuest, signOut,
       db, dbLoading, workspaceId,
       createItem, updateItem, deleteItem, addLog, updateProject, restoreDb,
     }}>
