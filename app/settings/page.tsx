@@ -152,8 +152,6 @@ export default function SettingsPage() {
 
   const [showAbout, setShowAbout] = useState(false)
   const [showPrivacy, setShowPrivacy] = useState(false)
-  const [restoreMsg, setRestoreMsg] = useState('')
-  const [restoreErr, setRestoreErr] = useState('')
   const restoreRef = useRef<HTMLInputElement>(null)
 
   async function handleRestore(e: React.ChangeEvent<HTMLInputElement>) {
@@ -168,17 +166,17 @@ export default function SettingsPage() {
       e.target.value = ''
       return
     }
-    setRestoreErr('')
-    setRestoreMsg('')
     try {
       const data = JSON.parse(await file.text()) as State
       const err = await restoreDb(data)
-      if (err) setRestoreErr(err)
-      else setRestoreMsg(locale === 'zh-TW' ? '還原成功' : 'Restored successfully')
+      if (err) {
+        window.alert(locale === 'zh-TW' ? `還原失敗：\n${err}` : `Restore failed:\n${err}`)
+      } else {
+        window.alert(locale === 'zh-TW' ? '還原成功！' : 'Restored successfully!')
+      }
     } catch {
-      setRestoreErr(locale === 'zh-TW' ? 'JSON 格式無效' : 'Invalid JSON file')
+      window.alert(locale === 'zh-TW' ? 'JSON 格式無效' : 'Invalid JSON file')
     }
-    setTimeout(() => { setRestoreMsg(''); setRestoreErr('') }, 4000)
     e.target.value = ''
   }
 
@@ -210,9 +208,6 @@ export default function SettingsPage() {
             onChange={handleRestore}
           />
         </div>
-        {restoreMsg && <p style={{ color: '#0a9d75', margin: '8px 0 0' }}>{restoreMsg}</p>}
-        {restoreErr && <p style={{ color: '#d75045', margin: '8px 0 0' }}>{restoreErr}</p>}
-
         <h3>{t('About')}</h3>
         <div className="about-links">
           <button className="about-link" onClick={() => setShowAbout(true)}>

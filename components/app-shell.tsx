@@ -4,9 +4,11 @@ import { usePathname } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
 import { Header } from '@/components/header'
 import { Search } from '@/components/search'
+import { useApp } from '@/app/providers'
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
+  const { small, setSmall } = useApp()
 
   if (pathname === '/login') {
     return <>{children}</>
@@ -14,6 +16,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <>
+      <div className="sidebar-overlay" onClick={() => setSmall(true)} />
       <Sidebar />
       <main>
         <Header />

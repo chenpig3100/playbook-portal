@@ -47,11 +47,12 @@ export function NewItemModal({
 
   function set(key: string, val: string) {
     setForm(prev => ({ ...prev, [key]: val }))
-    if (key === 'name') setError('')
+    setError('')
   }
 
   async function create() {
     if (!form.name?.trim()) { setError('Name is required'); return }
+    if (kind === 'Task' && !form.parent?.trim()) { setError('Assignment is required'); return }
     setSaving(true)
     const item = await createItem(kind, { ...form, status: statuses(kind)[0] })
     setSaving(false)
@@ -84,13 +85,19 @@ export function NewItemModal({
 
           {fields.includes('parent') && parentOptions.length > 0 && (
             <div className="panel-section">
-              <label>{kind === 'Task' ? 'Assignment' : 'Parent'} <small style={{ textTransform: 'none', letterSpacing: 0 }}>(optional)</small></label>
-              <select value={form.parent ?? ''} onChange={e => set('parent', e.target.value)}>
+              <label>
+                {kind === 'Task' ? 'Assignment' : 'Parent'}
+                {kind !== 'Task' && <small style={{ textTransform: 'none', letterSpacing: 0 }}> (optional)</small>}
+              </label>
+              <select value={form.parent ?? ''} onChange={e => { set('parent', e.target.value); setError('') }}>
                 <option value="">— none —</option>
                 {parentOptions.map(x => (
                   <option key={x.id} value={x.id}>{x.id} — {x.name}</option>
                 ))}
               </select>
+              {error === 'Assignment is required' && (
+                <p style={{ color: '#d75045', margin: '4px 0 0', fontSize: 13 }}>{error}</p>
+              )}
             </div>
           )}
 

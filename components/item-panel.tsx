@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { X, Trash2 } from 'lucide-react'
 import { useApp } from '@/app/providers'
-import { statuses, type Item } from '@/lib/model'
+import { statuses, lines, type Item } from '@/lib/model'
 
 const editableFields: Record<string, string[]> = {
   Research:    ['Notes', 'Review', 'Blockers'],
@@ -88,6 +88,73 @@ export function ItemPanel({ item, onClose }: { item: Item; onClose: () => void }
             </select>
           </div>
 
+          {/* Research: read-only Type + Source */}
+          {item.kind === 'Research' && (
+            <>
+              {item.Type && (
+                <div className="panel-section">
+                  <label>Type</label>
+                  <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)' }}>{item.Type}</p>
+                </div>
+              )}
+              {item.phase !== undefined && (
+                <div className="panel-section">
+                  <label>Phase</label>
+                  <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)' }}>{+item.phase % 3 + 1}</p>
+                </div>
+              )}
+              {item.Source && (
+                <div className="panel-section">
+                  <label>Source</label>
+                  <a href={item.Source} target="_blank" rel="noopener noreferrer"
+                     style={{ fontSize: 14, wordBreak: 'break-all', color: 'var(--blue)' }}>
+                    {item.Source}
+                  </a>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Learning: Topics checkbox list + read-only Objectives */}
+          {item.kind === 'Learning' && (
+            <>
+              {item.Topics && (
+                <div className="panel-section">
+                  <label>Topics</label>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 2 }}>
+                    {lines(item.Topics).map(topic => {
+                      const checked = lines(form.checked ?? '').includes(topic)
+                      return (
+                        <div key={topic} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer' }}
+                          onClick={() => {
+                            const current = lines(form.checked ?? '')
+                            const next = checked
+                              ? current.filter(t => t !== topic)
+                              : [...current, topic]
+                            set('checked', next.join('\n'))
+                          }}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            readOnly
+                            style={{ marginTop: 3, flexShrink: 0, cursor: 'pointer' }}
+                          />
+                          <span style={{ fontSize: 14, fontWeight: 400, lineHeight: '20px', color: 'var(--text)' }}>{topic}</span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+              {item.Objectives && (
+                <div className="panel-section">
+                  <label>Objectives</label>
+                  <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)', lineHeight: 1.5 }}>{item.Objectives}</p>
+                </div>
+              )}
+            </>
+          )}
+
           {/* Quick transition buttons for Tasks */}
           {item.kind === 'Task' && availableStatuses.length > 0 && (
             <div className="panel-section">
@@ -137,7 +204,7 @@ export function ItemPanel({ item, onClose }: { item: Item; onClose: () => void }
               <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)' }}>{item.parent}</p>
             </div>
           )}
-          {item.phase !== undefined && (
+          {item.phase !== undefined && item.kind !== 'Research' && (
             <div className="panel-section">
               <label>Phase</label>
               <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)' }}>{+item.phase % 3 + 1}</p>
@@ -157,10 +224,12 @@ export function ItemPanel({ item, onClose }: { item: Item; onClose: () => void }
             </>
           ) : (
             <>
-              <button onClick={() => setConfirmDelete(true)} style={{ color: 'var(--muted)', marginRight: 'auto' }}>
-                <Trash2 size={15} />Delete
-              </button>
-              <button onClick={onClose}>Cancel</button>
+              {!['Research', 'Learning'].includes(item.kind) && (
+                <button onClick={() => setConfirmDelete(true)} style={{ color: 'var(--muted)', marginRight: 'auto' }}>
+                  <Trash2 size={15} />Delete
+                </button>
+              )}
+              <button onClick={onClose} style={{ marginLeft: ['Research', 'Learning'].includes(item.kind) ? 'auto' : undefined }}>Cancel</button>
               <button className="primary" onClick={save} disabled={saving}>
                 {saving ? 'Saving…' : 'Save'}
               </button>
