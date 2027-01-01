@@ -7,8 +7,6 @@ import { statuses, type Item } from '@/lib/model'
 
 const newFields: Record<string, string[]> = {
   Task:        ['name', 'parent', 'Priority'],
-  Finding:     ['name', 'parent', 'Tags'],
-  Decision:    ['name'],
   Deliverable: ['name', 'parent'],
   Handoff:     ['name', 'parent'],
 }
@@ -33,10 +31,7 @@ export function NewItemModal({
 
   const fields = newFields[kind] ?? ['name']
 
-  const parentOptions =
-    kind === 'Finding'
-      ? db.items.filter(x => x.kind === 'Research')
-      : db.items.filter(x => x.kind === 'Research' || x.kind === 'Learning')
+  const parentOptions = db.items.filter(x => x.kind === 'Research' || x.kind === 'Learning')
 
   // Close on Escape
   useEffect(() => {
@@ -87,7 +82,7 @@ export function NewItemModal({
             <div className="panel-section">
               <label>
                 {kind === 'Task' ? 'Assignment' : 'Parent'}
-                {kind !== 'Task' && <small style={{ textTransform: 'none', letterSpacing: 0 }}> (optional)</small>}
+                {kind !== 'Task' && <small style={{ textTransform: 'none', letterSpacing: 0 }}>(optional)</small>}
               </label>
               <select value={form.parent ?? ''} onChange={e => { set('parent', e.target.value); setError('') }}>
                 <option value="">— none —</option>

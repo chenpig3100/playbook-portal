@@ -47,21 +47,17 @@ function AboutModal({ locale, onClose }: { locale: string; onClose: () => void }
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {(isZh ? [
-                ['研究', '按研究階段追蹤並評估工程資源、儲存庫與補充資料，支援 L1–L3 深度設定。'],
+                ['研究', '按研究階段追蹤並評估工程資源、儲存庫與補充資料，支援 L1–L3 深度設定，並直接在來源上記錄採用決策（採用 / 調整後採用 / 不採用）。'],
                 ['學習', '將章節與主題組織成結構化學習路徑，追蹤進度並管理章節交付成果。'],
                 ['任務', '建立任務並設定優先順序、所屬項目、相依關係與驗收條件。'],
-                ['研究發現', '為每個評估過的來源記錄採用決策（採用 / 調整後採用 / 不採用）及佐證。'],
                 ['交付成果', '透過完整的審查與核准生命週期管理章節和階段的文件產出。'],
-                ['決策紀錄', '維護可稽核的架構與專案決策日誌，包含背景、決策理由與取捨。'],
                 ['情境產生器', '產生結構化的 Markdown 交接文件，讓新的 AI 工作階段能快速取得完整的專案脈絡。'],
                 ['活動歷程', '工作區所有變更的完整稽核日誌。'],
               ] : [
-                ['Research', 'Evaluate repositories and supplementary materials across defined research phases with configurable depth levels (L1–L3).'],
+                ['Research', 'Evaluate repositories and supplementary materials across defined research phases with configurable depth levels (L1–L3). Record adoption decisions (Adopt / Adapt / Reject) directly on each source.'],
                 ['Learning', 'Organize chapters and topics into a structured curriculum, track progress, and manage chapter deliverables.'],
                 ['Tasks', 'Create and prioritize tasks with parent assignments, dependencies, and acceptance criteria.'],
-                ['Research Findings', 'Document adoption decisions (Adopt / Adapt / Reject) and supporting evidence for each evaluated source.'],
                 ['Deliverables', 'Manage documents and outputs through a full review and approval lifecycle.'],
-                ['Decision Records', 'Maintain an auditable log of architectural and project decisions with context, rationale, and trade-offs.'],
                 ['Context Generator', 'Produce structured Markdown handoff documents for starting new AI sessions with full project context.'],
                 ['Activity History', 'Complete audit log of all workspace changes.'],
               ]).map(([title, desc]) => (

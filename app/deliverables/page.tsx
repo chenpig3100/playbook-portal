@@ -1,19 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Package } from 'lucide-react'
+import { Package } from 'lucide-react'
 import { useApp } from '@/app/providers'
 import { statuses, type Item } from '@/lib/model'
 import { ItemRow } from '@/components/item-row'
 import { ItemPanel } from '@/components/item-panel'
-import { NewItemModal } from '@/components/new-item-modal'
 
 export default function DeliverablesPage() {
-  const { t, locale, db } = useApp()
+  const { t, db } = useApp()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
   const [openItem, setOpenItem] = useState<Item | null>(null)
-  const [showNew, setShowNew] = useState(false)
 
   const all = db.items.filter(x => x.kind === 'Deliverable')
 
@@ -22,8 +20,6 @@ export default function DeliverablesPage() {
     (!status || x.status === status)
   )
 
-  const addLabel = locale === 'zh-TW' ? '新增' + t('Deliverable') : 'New deliverable'
-
   return (
     <>
       <div className="heading">
@@ -31,7 +27,6 @@ export default function DeliverablesPage() {
           <h1>{t('Deliverables')}</h1>
           <p>{all.length} items</p>
         </div>
-        <button className="primary" onClick={() => setShowNew(true)}><Plus size={16} />{addLabel}</button>
       </div>
       <div className="tools">
         <input
@@ -56,13 +51,6 @@ export default function DeliverablesPage() {
       )}
 
       {openItem && <ItemPanel item={openItem} onClose={() => setOpenItem(null)} />}
-      {showNew && (
-        <NewItemModal
-          kind="Deliverable"
-          onClose={() => setShowNew(false)}
-          onCreated={item => { setShowNew(false); setOpenItem(item) }}
-        />
-      )}
     </>
   )
 }

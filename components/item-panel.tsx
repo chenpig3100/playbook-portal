@@ -1,27 +1,29 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { X, Trash2 } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { X, Trash2, Upload, Download } from 'lucide-react'
 import { useApp } from '@/app/providers'
-import { statuses, lines, type Item } from '@/lib/model'
+import { statuses, adoptions, lines, mdSections, validateMd, type Item } from '@/lib/model'
 
 const editableFields: Record<string, string[]> = {
-  Research:    ['Notes', 'Review', 'Blockers'],
+  Research:    ['Adoption', 'Notes', 'Review', 'Blockers'],
   Learning:    ['Notes', 'Review', 'Blockers'],
   Task:        ['name', 'Objectives', 'Notes', 'Blockers', 'Questions', 'Criteria'],
-  Finding:     ['name', 'Tags', 'Source', 'Notes'],
-  Decision:    ['name', 'Notes', 'Source'],
-  Deliverable: ['name', 'Notes', 'Evidence'],
+  Deliverable: ['Notes'],
   Handoff:     ['name', 'Completed', 'Findings', 'Decisions', 'Deliverables', 'Evidence', 'Remaining', 'Blockers', 'Next'],
 }
 
 const urlFields = new Set(['Source', 'Chatroom'])
+const selectFields: Record<string, string[]> = {
+  Adoption: adoptions,
+}
 
 export function ItemPanel({ item, onClose }: { item: Item; onClose: () => void }) {
   const { t, updateItem, deleteItem, addLog } = useApp()
   const [form, setForm] = useState<Item>(item)
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const importRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     setForm(item)
@@ -36,9 +38,35 @@ export function ItemPanel({ item, onClose }: { item: Item; onClose: () => void }
   }, [onClose])
 
   const fields = editableFields[item.kind] ?? ['name', 'Notes']
+  const fileExt = item.name.match(/\.(\w+)$/)?.[1]?.toLowerCase() ?? null
+  const isTextFile = item.kind === 'Deliverable' && fileExt !== null && ['md', 'txt', 'yml', 'yaml', 'json', 'sh'].includes(fileExt)
+  const isMd = fileExt === 'md' || fileExt === 'txt'
+  const mdWarnings = isMd ? validateMd(item.name, form.Content ?? '') : []
+  const noDelete = ['Research', 'Learning', 'Deliverable'].includes(item.kind)
+  const hasExport = isTextFile && !!form.Content
+  const requiredSections = isMd
+    ? mdSections.find(({ pattern }) => pattern.test(item.name))?.sections ?? []
+    : []
 
   function set(key: string, val: string) {
     setForm(prev => ({ ...prev, [key]: val }))
+  }
+
+  function handleImport(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = ev => set('Content', ev.target?.result as string)
+    reader.readAsText(file)
+    e.target.value = ''
+  }
+
+  function exportFile() {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([form.Content ?? ''], { type: 'text/plain' }))
+    a.download = item.name
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000)
   }
 
   async function save() {
@@ -88,7 +116,23 @@ export function ItemPanel({ item, onClose }: { item: Item; onClose: () => void }
             </select>
           </div>
 
-          {/* Research: read-only Type + Source */}
+          {/* Deliverable: read-only Name + Parent at top, then Content */}
+          {item.kind === 'Deliverable' && (
+            <>
+              <div className="panel-section">
+                <label>Name</label>
+                <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)', fontFamily: 'monospace' }}>{item.name}</p>
+              </div>
+              {item.parent && (
+                <div className="panel-section">
+                  <label>Parent</label>
+                  <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)' }}>{item.parent}</p>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Research: read-only Type + Phase + Source */}
           {item.kind === 'Research' && (
             <>
               {item.Type && (
@@ -115,7 +159,7 @@ export function ItemPanel({ item, onClose }: { item: Item; onClose: () => void }
             </>
           )}
 
-          {/* Learning: Topics checkbox list + read-only Objectives */}
+          {/* Learning: Topics checkbox list + Phase + Objectives */}
           {item.kind === 'Learning' && (
             <>
               {item.Topics && (
@@ -146,6 +190,12 @@ export function ItemPanel({ item, onClose }: { item: Item; onClose: () => void }
                   </div>
                 </div>
               )}
+              {item.phase !== undefined && (
+                <div className="panel-section">
+                  <label>Phase</label>
+                  <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)' }}>{+item.phase % 3 + 1}</p>
+                </div>
+              )}
               {item.Objectives && (
                 <div className="panel-section">
                   <label>Objectives</label>
@@ -171,7 +221,7 @@ export function ItemPanel({ item, onClose }: { item: Item; onClose: () => void }
           {/* Editable fields */}
           {fields.filter(f => f !== 'name').map(f => (
             <div key={f} className="panel-section">
-              <label>{f}</label>
+              <label>{t(f)}</label>
               {urlFields.has(f) ? (
                 <input
                   type="url"
@@ -179,6 +229,13 @@ export function ItemPanel({ item, onClose }: { item: Item; onClose: () => void }
                   placeholder="https://"
                   onChange={e => set(f, e.target.value)}
                 />
+              ) : selectFields[f] ? (
+                <select value={form[f] ?? ''} onChange={e => set(f, e.target.value)}>
+                  <option value="">— none —</option>
+                  {selectFields[f].map(o => (
+                    <option key={o} value={o}>{t(o)}</option>
+                  ))}
+                </select>
               ) : (
                 <textarea
                   value={form[f] ?? ''}
@@ -197,14 +254,50 @@ export function ItemPanel({ item, onClose }: { item: Item; onClose: () => void }
             </div>
           )}
 
-          {/* Read-only meta */}
-          {item.parent && (
+          {/* Deliverable: Content with import + structural validation */}
+          {isTextFile && (
+            <div className="panel-section">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                <label style={{ margin: 0 }}>Content</label>
+                <button onClick={() => importRef.current?.click()} style={{ fontSize: 12, padding: '3px 10px', display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <Upload size={12} />Import .{fileExt}
+                </button>
+                <input ref={importRef} type="file" accept=".md,.yml,.yaml,.json,.sh,.txt" style={{ display: 'none' }} onChange={handleImport} />
+              </div>
+              {requiredSections.length > 0 && (
+                <div style={{ marginBottom: 8, padding: '6px 10px', background: 'var(--surface2, rgba(0,0,0,0.04))', borderRadius: 6, fontSize: 12, color: 'var(--muted)' }}>
+                  <span style={{ fontWeight: 600, marginRight: 6 }}>Required sections:</span>
+                  {requiredSections.join(' · ')}
+                </div>
+              )}
+              <textarea
+                value={form.Content ?? ''}
+                rows={12}
+                placeholder={`Import a .${fileExt} file or paste content here…`}
+                onChange={e => set('Content', e.target.value)}
+                style={{ fontFamily: 'monospace', fontSize: 12, lineHeight: 1.5 }}
+              />
+              {form.Content && isMd && mdWarnings.length > 0 && (
+                <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  {mdWarnings.map((w, i) => (
+                    <p key={i} style={{ margin: 0, fontSize: 12, color: '#d75045' }}>⚠ {w}</p>
+                  ))}
+                </div>
+              )}
+              {form.Content && isMd && mdWarnings.length === 0 && (
+                <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--green, #4caf50)' }}>✓ Structure looks good</p>
+              )}
+            </div>
+          )}
+
+          {/* Read-only meta — Parent suppressed for Deliverable (shown at top) */}
+          {item.parent && item.kind !== 'Deliverable' && (
             <div className="panel-section">
               <label>Parent</label>
               <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)' }}>{item.parent}</p>
             </div>
           )}
-          {item.phase !== undefined && item.kind !== 'Research' && (
+          {item.phase !== undefined && !['Research', 'Learning'].includes(item.kind) && (
             <div className="panel-section">
               <label>Phase</label>
               <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)' }}>{+item.phase % 3 + 1}</p>
@@ -224,12 +317,17 @@ export function ItemPanel({ item, onClose }: { item: Item; onClose: () => void }
             </>
           ) : (
             <>
-              {!['Research', 'Learning'].includes(item.kind) && (
+              {!noDelete && (
                 <button onClick={() => setConfirmDelete(true)} style={{ color: 'var(--muted)', marginRight: 'auto' }}>
                   <Trash2 size={15} />Delete
                 </button>
               )}
-              <button onClick={onClose} style={{ marginLeft: ['Research', 'Learning'].includes(item.kind) ? 'auto' : undefined }}>Cancel</button>
+              {hasExport && (
+                <button onClick={exportFile} style={{ marginRight: 'auto', display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <Download size={15} />Export .{fileExt}
+                </button>
+              )}
+              <button onClick={onClose} style={{ marginLeft: noDelete && !hasExport ? 'auto' : undefined }}>Cancel</button>
               <button className="primary" onClick={save} disabled={saving}>
                 {saving ? 'Saving…' : 'Save'}
               </button>

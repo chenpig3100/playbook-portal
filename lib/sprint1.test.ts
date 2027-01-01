@@ -59,9 +59,7 @@ describe('t() — zh-TW navigation labels', () => {
     ['Research',          '研究'],
     ['Learning',          '學習'],
     ['Tasks',             '任務'],
-    ['Research Findings', '研究發現'],
     ['Deliverables',      '交付成果'],
-    ['Decision Records',  '決策紀錄'],
     ['Context Generator', '情境產生器'],
     ['Activity History',  '活動歷程'],
     ['Settings',          '設定'],
@@ -71,7 +69,7 @@ describe('t() — zh-TW navigation labels', () => {
     expect(t(en, 'zh-TW')).toBe(zh)
   })
 
-  it('all 11 navigation labels have zh-TW translations', () => {
+  it('all 9 navigation labels have zh-TW translations', () => {
     for (const [en] of pages) {
       expect(t(en, 'zh-TW'), `${en} missing translation`).not.toBe(en)
     }

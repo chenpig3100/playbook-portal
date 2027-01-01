@@ -22,20 +22,6 @@ function filterByKind(kind: string, filters: { q?: string; status?: string }): I
     )
 }
 
-// Mirror of tag filter from findings/page.tsx
-function filterFindings(filters: {
-  q?: string; tag?: string; parent?: string; status?: string
-}): Item[] {
-  return initial.items
-    .filter(x => x.kind === 'Finding')
-    .filter(x =>
-      (!filters.q || Object.values(x).join(' ').toLowerCase().includes(filters.q.toLowerCase())) &&
-      (!filters.tag || (x.Tags || '').split(',').map(s => s.trim()).includes(filters.tag)) &&
-      (!filters.parent || x.parent === filters.parent) &&
-      (!filters.status || x.status === filters.status),
-    )
-}
-
 // Mirror of activity filter from history/page.tsx
 function filterLogs(filters: { q?: string; date?: string; action?: string }) {
   return initial.logs.filter(l =>
@@ -79,8 +65,7 @@ function buildContext(x: Item) {
       Objectives: x.Objectives || p.Objectives || undefined,
       Topics: p.Topics || scope[+p.phase]?.split('|').join(' | ') || undefined,
       Methodology: p.kind === 'Research' ? method : undefined,
-      Findings: rel.filter(r => r.kind === 'Finding').map(title),
-      Decisions: rel.filter(r => r.kind === 'Decision').map(title),
+      Adoption: p.kind === 'Research' ? p.Adoption || undefined : undefined,
       'Completed prerequisites': deps.filter(done).map(title),
       'Outstanding prerequisites': deps.filter(d => !done(d)).map(title),
       Deliverables: rel.filter(r => r.kind === 'Deliverable').map(title),
@@ -93,18 +78,8 @@ function buildContext(x: Item) {
 // ── statuses() per kind ───────────────────────────────────────────────────────
 
 describe('statuses() — kind-specific status lists', () => {
-  it('Finding statuses: Further Research Required, Adopt, Adapt, Reject', () => {
-    expect(statuses('Finding')).toEqual(['Further Research Required', 'Adopt', 'Adapt', 'Reject'])
-  })
-
-  it('Deliverable statuses: 6 values including Changes Requested and Approved', () => {
-    expect(statuses('Deliverable')).toEqual([
-      'Not Started', 'In Progress', 'In Review', 'Changes Requested', 'Approved', 'Verified',
-    ])
-  })
-
-  it('Decision statuses: Proposed, Accepted, Rejected, Superseded', () => {
-    expect(statuses('Decision')).toEqual(['Proposed', 'Accepted', 'Rejected', 'Superseded'])
+  it('Deliverable statuses: 3 values — Not Started, Draft, Approved', () => {
+    expect(statuses('Deliverable')).toEqual(['Not Started', 'Draft', 'Approved'])
   })
 
   it('Handoff statuses: Recorded, Reviewed', () => {
@@ -120,32 +95,15 @@ describe('statuses() — kind-specific status lists', () => {
   })
 })
 
-// ── Findings page ─────────────────────────────────────────────────────────────
+// ── Research Adoption ─────────────────────────────────────────────────────────
 
-describe('Findings — initial state', () => {
-  it('no Findings in initial data', () => {
-    expect(initial.items.filter(x => x.kind === 'Finding')).toHaveLength(0)
-  })
-
-  it('filter with no criteria returns empty list', () => {
-    expect(filterFindings({})).toHaveLength(0)
-  })
-
-  it('no unique tags (empty findings)', () => {
-    const tags = Array.from(new Set(
-      initial.items
-        .filter(x => x.kind === 'Finding')
-        .flatMap(x => (x.Tags || '').split(',').map(s => s.trim()).filter(Boolean)),
-    ))
-    expect(tags).toHaveLength(0)
-  })
-
-  it('17 Research resources available as parent options', () => {
+describe('Research — Adoption field', () => {
+  it('17 Research items exist in initial data', () => {
     expect(initial.items.filter(x => x.kind === 'Research')).toHaveLength(17)
   })
 
-  it('filtering by parent "R01" returns 0 findings (none exist)', () => {
-    expect(filterFindings({ parent: 'R01' })).toHaveLength(0)
+  it('no Research item has Adoption set by default', () => {
+    expect(initial.items.filter(x => x.kind === 'Research' && x.Adoption)).toHaveLength(0)
   })
 })
 
@@ -194,24 +152,6 @@ describe('Deliverables — initial data', () => {
 
   it('searching "adr-template" returns exactly 1 result', () => {
     expect(filterByKind('Deliverable', { q: 'adr-template' })).toHaveLength(1)
-  })
-})
-
-// ── Decisions page ────────────────────────────────────────────────────────────
-
-describe('Decisions — initial state', () => {
-  it('no Decisions in initial data', () => {
-    expect(initial.items.filter(x => x.kind === 'Decision')).toHaveLength(0)
-  })
-
-  it('filter returns empty list', () => {
-    expect(filterByKind('Decision', {})).toHaveLength(0)
-  })
-
-  it('filter by any status returns empty', () => {
-    for (const s of statuses('Decision')) {
-      expect(filterByKind('Decision', { status: s })).toHaveLength(0)
-    }
   })
 })
 
@@ -351,9 +291,8 @@ describe('Context Generator — context body for R01', () => {
     expect(body['Completed prerequisites']).toHaveLength(0)
   })
 
-  it('no Findings or Decisions (none in initial data)', () => {
-    expect(body.Findings).toHaveLength(0)
-    expect(body.Decisions).toHaveLength(0)
+  it('no Adoption set (none in initial data)', () => {
+    expect(body.Adoption).toBeUndefined()
   })
 
   it('R01 Sources contains its GitHub URL', () => {
@@ -512,9 +451,7 @@ describe('Settings — export data', () => {
 
 describe('t() — zh-TW Sprint 3 page titles and actions', () => {
   it.each([
-    ['Research Findings', '研究發現'],
     ['Deliverables',      '交付成果'],
-    ['Decision Records',  '決策紀錄'],
     ['Context Generator', '情境產生器'],
     ['Activity History',  '活動歷程'],
     ['Settings',          '設定'],
@@ -523,18 +460,14 @@ describe('t() — zh-TW Sprint 3 page titles and actions', () => {
   })
 })
 
-describe('t() — zh-TW Finding/Deliverable/Decision statuses', () => {
+describe('t() — zh-TW Adoption/Deliverable statuses', () => {
   it.each([
-    ['Further Research Required', '需進一步研究'],
-    ['Adopt',                     '採用'],
-    ['Adapt',                     '調整後採用'],
-    ['Reject',                    '不採用'],
-    ['Changes Requested',         '要求修改'],
-    ['Approved',                  '已核准'],
-    ['Proposed',                  '提案中'],
-    ['Accepted',                  '已接受'],
-    ['Rejected',                  '已否決'],
-    ['Superseded',                '已取代'],
+    ['Adopt',    '採用'],
+    ['Adapt',    '調整後採用'],
+    ['Reject',   '不採用'],
+    ['Adoption', '採用決策'],
+    ['Draft',    '草稿'],
+    ['Approved', '已核准'],
   ] as const)('"%s" → "%s"', (en, zh) => {
     expect(t(en, 'zh-TW')).toBe(zh)
   })

@@ -60,22 +60,18 @@ export const kinds = [
   'Research',
   'Learning',
   'Task',
-  'Finding',
   'Deliverable',
-  'Decision',
   'Handoff',
 ]
 
+export const adoptions = ['Adopt', 'Adapt', 'Reject']
+
 export const statuses = (kind: string) =>
-  kind === 'Decision'
-    ? ['Proposed', 'Accepted', 'Rejected', 'Superseded']
-    : kind === 'Handoff'
-      ? ['Recorded', 'Reviewed']
-      : kind === 'Finding'
-        ? ['Further Research Required', 'Adopt', 'Adapt', 'Reject']
-        : kind === 'Deliverable'
-          ? ['Not Started', 'In Progress', 'In Review', 'Changes Requested', 'Approved', 'Verified']
-          : standard
+  kind === 'Handoff'
+    ? ['Recorded', 'Reviewed']
+    : kind === 'Deliverable'
+      ? ['Not Started', 'Draft', 'Approved']
+      : standard
 
 export const done = (x: Item) => x.status === 'Completed'
 export const lines = (s = '') =>
@@ -217,6 +213,51 @@ export const nextStatuses = (x: Item) =>
       ]
     : statuses(x.kind)
 
+export const mdSections: { pattern: RegExp; sections: string[] }[] = [
+  { pattern: /-analysis\.md$|anti-slop-patterns/, sections: ['## Key Findings', '## Recommendations', '## Trade-offs'] },
+  { pattern: /-standard\.md$/, sections: ['## Purpose', '## Standards', '## Enforcement'] },
+  { pattern: /-template\.md$/, sections: ['## Purpose', '## Template', '## Usage'] },
+  { pattern: /AGENTS\.md$|agent-rules\.md$/, sections: ['## Role', '## Permissions', '## Constraints'] },
+  { pattern: /agent-roles\.md$/, sections: ['## Roles', '## Responsibilities', '## Boundaries'] },
+  { pattern: /collaboration-workflow\.md$/, sections: ['## Roles', '## Workflow', '## Coordination'] },
+  { pattern: /session-lifecycle\.md$/, sections: ['## Initialization', '## Checkpointing', '## Handoff'] },
+  { pattern: /GUIDEBOOK\.md$|initialization\.md$/, sections: ['## Overview', '## Steps', '## Verification'] },
+  { pattern: /adr-template\.md$/, sections: ['## Context', '## Decision', '## Consequences'] },
+  { pattern: /knowledge-management\.md$/, sections: ['## Organization', '## Retrieval', '## Maintenance'] },
+  { pattern: /definition-of-done\.md$/, sections: ['## Criteria', '## Verification'] },
+  { pattern: /engineering-principles\.md$/, sections: ['## Principles', '## Rationale'] },
+  { pattern: /failure-patterns\.md$|regression-prevention\.md$/, sections: ['## Patterns', '## Prevention'] },
+  { pattern: /Prototype$|Pipeline$|Framework v|\.0$/, sections: ['## Objective', '## Implementation', '## Results'] },
+]
+
+const mdSkip = /\.(yml|yaml|json|sh)$|\/$/
+
+export function validateMd(name: string, content: string): string[] {
+  if (mdSkip.test(name)) return []
+  if (!content.trim()) return []
+  const warnings: string[] = []
+  const contentLines = content.split('\n')
+  const h2 = contentLines.filter(l => l.startsWith('## '))
+  if (h2.length === 0) warnings.push('No sections found — add ## headings to structure the document')
+  if (content.trim().length < 100) warnings.push('Content is too short')
+  for (let i = 0; i < contentLines.length; i++) {
+    if (contentLines[i].startsWith('## ')) {
+      let hasContent = false
+      for (let j = i + 1; j < contentLines.length && !contentLines[j].startsWith('## '); j++) {
+        if (contentLines[j].trim()) { hasContent = true; break }
+      }
+      if (!hasContent) warnings.push(`Section "${contentLines[i].slice(3).trim()}" has no content`)
+    }
+  }
+  const match = mdSections.find(({ pattern }) => pattern.test(name))
+  if (match) {
+    for (const section of match.sections) {
+      if (!content.includes(section)) warnings.push(`Missing required section: ${section}`)
+    }
+  }
+  return warnings
+}
+
 export function validate(data: State) {
   const { items, logs, project } = data
   const check = (x: Item) => Object.values(x).every((v) => typeof v === 'string')
@@ -253,6 +294,8 @@ export function validate(data: State) {
       throw Error('Invalid roadmap identity')
     if (x.kind === 'Research' && x.Depth && !['L1', 'L2', 'L3'].includes(x.Depth))
       throw Error('Invalid depth')
+    if (x.kind === 'Research' && x.Adoption && !adoptions.includes(x.Adoption))
+      throw Error('Invalid adoption value')
     if (x.Start && x.Completion && x.Start > x.Completion)
       throw Error('Check start and completion dates')
     if (
@@ -267,8 +310,6 @@ export function validate(data: State) {
     for (const k of ['Source', 'Chatroom', 'URL'])
       if (x[k] && !/^https?:\/\/[^\s]+$/i.test(x[k]))
         throw Error('Enter an HTTP or HTTPS URL')
-    if (x.kind === 'Deliverable' && x.status === 'Verified' && !x.Evidence?.trim())
-      throw Error('Verification evidence required')
     if (
       (done(x) || x.status === 'Verified' || x.status === 'Approved') &&
       (lines(x.Criteria).some((c) => !lines(x.checked).includes(c)) ||

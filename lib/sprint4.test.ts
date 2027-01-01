@@ -8,7 +8,7 @@ import {
 
 function generateId(kind: string, currentItems: Item[]): string {
   const prefix: Record<string, string> = {
-    Task: 'TK-', Finding: 'FN-', Decision: 'DC-', Handoff: 'HO-',
+    Task: 'TK-', Handoff: 'HO-',
   }
   const p = prefix[kind] ?? kind.slice(0, 2).toUpperCase() + '-'
   const nums = currentItems
@@ -71,31 +71,23 @@ describe('generateId() — Task', () => {
 })
 
 describe('generateId() — other kinds', () => {
-  it('uses FN- prefix for Finding', () => {
-    expect(generateId('Finding', [])).toBe('FN-01')
-  })
-
-  it('uses DC- prefix for Decision', () => {
-    expect(generateId('Decision', [])).toBe('DC-01')
-  })
-
   it('uses HO- prefix for Handoff', () => {
     expect(generateId('Handoff', [])).toBe('HO-01')
   })
 
   it('only counts items matching the same prefix', () => {
-    // TK-01 should not affect Finding counter
+    // TK-01 should not affect Handoff counter
     const items: Item[] = [makeItem({ id: 'TK-01', kind: 'Task' })]
-    expect(generateId('Finding', items)).toBe('FN-01')
+    expect(generateId('Handoff', items)).toBe('HO-01')
   })
 
-  it('Finding counter increments independently of Task counter', () => {
+  it('Handoff counter increments independently of Task counter', () => {
     const items: Item[] = [
       makeItem({ id: 'TK-01', kind: 'Task' }),
-      makeItem({ id: 'FN-01', kind: 'Finding', status: 'Adopt' }),
-      makeItem({ id: 'FN-02', kind: 'Finding', status: 'Adopt' }),
+      makeItem({ id: 'HO-01', kind: 'Handoff', status: 'Recorded' }),
+      makeItem({ id: 'HO-02', kind: 'Handoff', status: 'Reviewed' }),
     ]
-    expect(generateId('Finding', items)).toBe('FN-03')
+    expect(generateId('Handoff', items)).toBe('HO-03')
     expect(generateId('Task', items)).toBe('TK-02')
   })
 })
@@ -103,23 +95,13 @@ describe('generateId() — other kinds', () => {
 // ── statuses(kind) ────────────────────────────────────────────────────────────
 
 describe('statuses() — kind-specific status lists', () => {
-  it('Decision uses [Proposed, Accepted, Rejected, Superseded]', () => {
-    expect(statuses('Decision')).toEqual(['Proposed', 'Accepted', 'Rejected', 'Superseded'])
-  })
-
   it('Handoff uses [Recorded, Reviewed]', () => {
     expect(statuses('Handoff')).toEqual(['Recorded', 'Reviewed'])
   })
 
-  it('Finding uses [Further Research Required, Adopt, Adapt, Reject]', () => {
-    expect(statuses('Finding')).toEqual(['Further Research Required', 'Adopt', 'Adapt', 'Reject'])
-  })
-
-  it('Deliverable has 6 statuses including Approved and Changes Requested', () => {
+  it('Deliverable has 3 statuses: Not Started, Draft, Approved', () => {
     const s = statuses('Deliverable')
-    expect(s).toContain('Approved')
-    expect(s).toContain('Changes Requested')
-    expect(s).toHaveLength(6)
+    expect(s).toEqual(['Not Started', 'Draft', 'Approved'])
   })
 
   it('Task uses standard 6-item list', () => {
@@ -132,8 +114,6 @@ describe('statuses() — kind-specific status lists', () => {
 
   it('first status of each kind is the default (new item) state', () => {
     expect(statuses('Task')[0]).toBe('Not Started')
-    expect(statuses('Decision')[0]).toBe('Proposed')
-    expect(statuses('Finding')[0]).toBe('Further Research Required')
     expect(statuses('Handoff')[0]).toBe('Recorded')
     expect(statuses('Deliverable')[0]).toBe('Not Started')
   })
@@ -154,10 +134,10 @@ describe('done() and approved()', () => {
     expect(done(makeItem({ id: 'x', kind: 'Task', status: 'In Progress' }))).toBe(false)
   })
 
-  it('approved() is true for Verified and Approved', () => {
-    expect(approved(makeItem({ id: 'x', kind: 'Deliverable', status: 'Verified' }))).toBe(true)
+  it('approved() is true for Approved (and Verified for non-Deliverable kinds)', () => {
     expect(approved(makeItem({ id: 'x', kind: 'Deliverable', status: 'Approved' }))).toBe(true)
-    expect(approved(makeItem({ id: 'x', kind: 'Deliverable', status: 'In Review' }))).toBe(false)
+    expect(approved(makeItem({ id: 'x', kind: 'Task', status: 'Verified' }))).toBe(true)
+    expect(approved(makeItem({ id: 'x', kind: 'Deliverable', status: 'Draft' }))).toBe(false)
   })
 
   it('links() splits comma-separated IDs, filters empty strings', () => {
@@ -252,7 +232,7 @@ describe('validate() — item field rules', () => {
 
   it('throws if item status is not valid for its kind', () => {
     const s = validState()
-    s.items.push({ id: 'TK-01', name: 'Bad status', kind: 'Task', status: 'Proposed' }) // Proposed is for Decision
+    s.items.push({ id: 'TK-01', name: 'Bad status', kind: 'Task', status: 'Recorded' }) // Recorded is for Handoff
     expect(() => validate(s)).toThrow()
   })
 
@@ -280,56 +260,42 @@ describe('validate() — item field rules', () => {
 })
 
 describe('validate() — URL validation', () => {
-  it('throws if Source field is not a valid HTTP(S) URL', () => {
+  it('throws if Chatroom field is not a valid HTTP(S) URL', () => {
     const s = validState()
-    s.items.push({ id: 'FN-01', name: 'Bad URL', kind: 'Finding', status: 'Adopt', Source: 'not-a-url' })
+    s.items.push({ id: 'TK-01', name: 'Bad URL', kind: 'Task', status: 'Not Started', Chatroom: 'not-a-url' })
     expect(() => validate(s)).toThrow(/URL/)
   })
 
-  it('accepts valid HTTPS URLs in Source', () => {
+  it('accepts valid HTTPS URLs in Chatroom', () => {
     const s = validState()
-    s.items.push({ id: 'FN-01', name: 'Valid URL', kind: 'Finding', status: 'Adopt', Source: 'https://example.com/path' })
+    s.items.push({ id: 'TK-01', name: 'Valid URL', kind: 'Task', status: 'Not Started', Chatroom: 'https://example.com/chat' })
     expect(() => validate(s)).not.toThrow()
   })
 
-  it('accepts valid HTTP URLs in Source', () => {
+  it('accepts valid HTTP URLs in Source on Research item', () => {
     const s = validState()
-    s.items.push({ id: 'FN-01', name: 'HTTP', kind: 'Finding', status: 'Adopt', Source: 'http://example.com' })
+    const idx = s.items.findIndex(x => x.id === 'R01')
+    s.items[idx] = { ...s.items[idx], Source: 'http://example.com' }
     expect(() => validate(s)).not.toThrow()
   })
 
-  it('throws for empty-ish URL that is non-empty string', () => {
+  it('throws for non-http URL scheme', () => {
     const s = validState()
-    s.items.push({ id: 'DC-01', name: 'Bad', kind: 'Decision', status: 'Accepted', Source: 'javascript:alert(1)' })
+    s.items.push({ id: 'TK-01', name: 'Bad', kind: 'Task', status: 'Not Started', Chatroom: 'javascript:alert(1)' })
     expect(() => validate(s)).toThrow(/URL/)
   })
 })
 
-describe('validate() — Deliverable Evidence', () => {
-  it('throws when Verified Deliverable is missing Evidence', () => {
+describe('validate() — Deliverable statuses', () => {
+  it('passes when Deliverable is Draft', () => {
     const s = validState()
-    s.items.push({
-      id: 'DEL-999', name: 'No evidence', kind: 'Deliverable',
-      status: 'Verified', Evidence: '',
-    })
-    expect(() => validate(s)).toThrow(/evidence/i)
-  })
-
-  it('passes when Verified Deliverable has Evidence', () => {
-    const s = validState()
-    s.items.push({
-      id: 'DEL-999', name: 'Has evidence', kind: 'Deliverable',
-      status: 'Verified', Evidence: 'PR #42 merged',
-    })
+    s.items.push({ id: 'DEL-999', name: 'Draft deliverable', kind: 'Deliverable', status: 'Draft' })
     expect(() => validate(s)).not.toThrow()
   })
 
-  it('passes when Approved Deliverable has no Evidence', () => {
+  it('passes when Deliverable is Approved', () => {
     const s = validState()
-    s.items.push({
-      id: 'DEL-999', name: 'Approved, no evidence needed', kind: 'Deliverable',
-      status: 'Approved',
-    })
+    s.items.push({ id: 'DEL-999', name: 'Approved deliverable', kind: 'Deliverable', status: 'Approved' })
     expect(() => validate(s)).not.toThrow()
   })
 })
@@ -337,8 +303,8 @@ describe('validate() — Deliverable Evidence', () => {
 describe('validate() — Task parent must be Research or Learning', () => {
   it('throws when Task parent points to a non-Research/Learning item', () => {
     const s = validState()
-    s.items.push({ id: 'FN-01', name: 'Finding', kind: 'Finding', status: 'Adopt' })
-    s.items.push({ id: 'TK-01', name: 'Bad parent task', kind: 'Task', status: 'Not Started', parent: 'FN-01' })
+    s.items.push({ id: 'HO-01', name: 'Handoff', kind: 'Handoff', status: 'Recorded' })
+    s.items.push({ id: 'TK-01', name: 'Bad parent task', kind: 'Task', status: 'Not Started', parent: 'HO-01' })
     expect(() => validate(s)).toThrow(/task assignment/i)
   })
 
@@ -456,7 +422,7 @@ describe('validate() — Criteria / checked rules for Task', () => {
 describe('validate() — unknown parent', () => {
   it('throws when parent does not exist and is not a Phase label', () => {
     const s = validState()
-    s.items.push({ id: 'FN-01', name: 'Orphan', kind: 'Finding', status: 'Adopt', parent: 'GHOST-99' })
+    s.items.push({ id: 'HO-01', name: 'Orphan', kind: 'Handoff', status: 'Recorded', parent: 'GHOST-99' })
     expect(() => validate(s)).toThrow(/parent/i)
   })
 
@@ -474,12 +440,10 @@ describe('validate() — unknown parent', () => {
 describe('editableFields — panel coverage per kind', () => {
   // Mirror the editableFields constant from components/item-panel.tsx
   const editableFields: Record<string, string[]> = {
-    Research:    ['Notes', 'Review', 'Blockers'],
+    Research:    ['Adoption', 'Notes', 'Review', 'Blockers'],
     Learning:    ['Notes', 'Review', 'Blockers'],
     Task:        ['name', 'Objectives', 'Notes', 'Blockers', 'Questions', 'Criteria'],
-    Finding:     ['name', 'Tags', 'Source', 'Notes'],
-    Decision:    ['name', 'Notes', 'Source'],
-    Deliverable: ['name', 'Notes', 'Evidence'],
+    Deliverable: ['Notes'],
     Handoff:     ['name', 'Completed', 'Findings', 'Decisions', 'Deliverables', 'Evidence', 'Remaining', 'Blockers', 'Next'],
   }
 
@@ -494,8 +458,8 @@ describe('editableFields — panel coverage per kind', () => {
     expect(editableFields.Task).toContain('Criteria')
   })
 
-  it('Deliverable includes Evidence (required for Verified)', () => {
-    expect(editableFields.Deliverable).toContain('Evidence')
+  it('Deliverable does not include Evidence (content is the deliverable itself)', () => {
+    expect(editableFields.Deliverable).not.toContain('Evidence')
   })
 
   it('Research and Learning are not editable by name (fixed roadmap)', () => {
@@ -503,10 +467,18 @@ describe('editableFields — panel coverage per kind', () => {
     expect(editableFields.Learning).not.toContain('name')
   })
 
-  it('Task, Finding, Decision, Deliverable, Handoff are name-editable (user-created)', () => {
-    for (const kind of ['Task', 'Finding', 'Decision', 'Deliverable', 'Handoff']) {
+  it('Task and Handoff are name-editable (user-created)', () => {
+    for (const kind of ['Task', 'Handoff']) {
       expect(editableFields[kind], `${kind} should allow name edit`).toContain('name')
     }
+  })
+
+  it('Deliverable name is read-only (filename set at creation)', () => {
+    expect(editableFields.Deliverable).not.toContain('name')
+  })
+
+  it('Research includes Adoption field for adoption decision', () => {
+    expect(editableFields.Research).toContain('Adoption')
   })
 
   it('Handoff covers all session-recording fields', () => {
@@ -523,8 +495,6 @@ describe('newFields — modal fields per kind', () => {
   // Mirror the newFields constant from components/new-item-modal.tsx
   const newFields: Record<string, string[]> = {
     Task:        ['name', 'parent', 'Priority'],
-    Finding:     ['name', 'parent', 'Tags'],
-    Decision:    ['name'],
     Deliverable: ['name', 'parent'],
     Handoff:     ['name', 'parent'],
   }
@@ -540,12 +510,8 @@ describe('newFields — modal fields per kind', () => {
     expect(newFields.Task).toContain('Priority')
   })
 
-  it('Finding supports parent assignment and Tags', () => {
-    expect(newFields.Finding).toContain('parent')
-    expect(newFields.Finding).toContain('Tags')
-  })
-
-  it('Decision is name-only (minimal)', () => {
-    expect(newFields.Decision).toEqual(['name'])
+  it('Task is the only kind with Priority field', () => {
+    expect(newFields.Task).toContain('Priority')
+    expect(newFields.Deliverable).not.toContain('Priority')
   })
 })

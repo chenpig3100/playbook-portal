@@ -70,29 +70,11 @@ describe('approved', () => {
 // ---------------------------------------------------------------------------
 
 describe('statuses', () => {
-  it('Decision uses its own set', () => {
-    expect(statuses('Decision')).toEqual(['Proposed', 'Accepted', 'Rejected', 'Superseded'])
-  })
   it('Handoff uses its own set', () => {
     expect(statuses('Handoff')).toEqual(['Recorded', 'Reviewed'])
   })
-  it('Finding uses its own set', () => {
-    expect(statuses('Finding')).toEqual([
-      'Further Research Required',
-      'Adopt',
-      'Adapt',
-      'Reject',
-    ])
-  })
   it('Deliverable uses its own set', () => {
-    expect(statuses('Deliverable')).toEqual([
-      'Not Started',
-      'In Progress',
-      'In Review',
-      'Changes Requested',
-      'Approved',
-      'Verified',
-    ])
+    expect(statuses('Deliverable')).toEqual(['Not Started', 'Draft', 'Approved'])
   })
   it('Research, Learning, Task use standard statuses', () => {
     expect(statuses('Research')).toBe(standard)
@@ -267,35 +249,12 @@ describe('validate — accepts valid data', () => {
     expect(() => validate(state)).not.toThrow()
   })
 
-  it('accepts a Finding linked to a Research item', () => {
+  it('accepts a Research item with Adoption set', () => {
     const state: State = {
       ...initial,
-      items: [
-        ...initial.items,
-        {
-          id: 'FND-001',
-          kind: 'Finding',
-          name: 'GSA uses AGENTS.md for agent instructions',
-          parent: 'R01',
-          status: 'Adopt',
-        },
-      ],
-    }
-    expect(() => validate(state)).not.toThrow()
-  })
-
-  it('accepts a Decision record', () => {
-    const state: State = {
-      ...initial,
-      items: [
-        ...initial.items,
-        {
-          id: 'DEC-001',
-          kind: 'Decision',
-          name: 'Use Next.js App Router',
-          status: 'Accepted',
-        },
-      ],
+      items: initial.items.map(x =>
+        x.id === 'R01' ? { ...x, Adoption: 'Adopt' } : x
+      ),
     }
     expect(() => validate(state)).not.toThrow()
   })
@@ -385,7 +344,7 @@ describe('validate — rejects invalid data', () => {
       ...initial,
       items: [
         ...initial.items,
-        { id: 'DEC-001', kind: 'Decision', name: 'A decision', status: 'Completed' },
+        { id: 'HO-01', kind: 'Handoff', name: 'A handoff', status: 'Completed' },
       ],
     }
     expect(() => validate(state)).toThrow('Invalid record or missing title')
@@ -410,8 +369,8 @@ describe('validate — rejects invalid data', () => {
       ...initial,
       items: [
         ...initial.items,
-        { id: 'TSK-001', kind: 'Task', name: 'bad parent', status: 'Not Started', parent: 'DEC-001' },
-        { id: 'DEC-001', kind: 'Decision', name: 'A decision', status: 'Accepted' },
+        { id: 'HO-01', kind: 'Handoff', name: 'A handoff', status: 'Recorded' },
+        { id: 'TSK-001', kind: 'Task', name: 'bad parent', status: 'Not Started', parent: 'HO-01' },
       ],
     }
     expect(() => validate(state)).toThrow('Invalid task assignment')
@@ -424,7 +383,7 @@ describe('validate — rejects invalid data', () => {
     expect(() => validate({ ...initial, items })).toThrow('Enter an HTTP or HTTPS URL')
   })
 
-  it('rejects Verified Deliverable without Evidence', () => {
+  it('accepts Deliverable with Draft status', () => {
     const state: State = {
       ...initial,
       items: [
@@ -434,14 +393,11 @@ describe('validate — rejects invalid data', () => {
           kind: 'Deliverable',
           name: 'Some output',
           parent: 'R01',
-          status: 'Verified',
-          Criteria: 'done',
-          checked: 'done',
-          Evidence: '',
+          status: 'Draft',
         },
       ],
     }
-    expect(() => validate(state)).toThrow('Verification evidence required')
+    expect(() => validate(state)).not.toThrow()
   })
 
   it('rejects Completed Task without acceptance criteria defined', () => {

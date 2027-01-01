@@ -167,7 +167,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   function generateId(kind: string, currentItems: Item[]): string {
     const prefix: Record<string, string> = {
-      Task: 'TK-', Finding: 'FN-', Decision: 'DC-', Handoff: 'HO-',
+      Task: 'TK-', Handoff: 'HO-',
     }
     const p = prefix[kind] ?? kind.slice(0, 2).toUpperCase() + '-'
     const nums = currentItems
